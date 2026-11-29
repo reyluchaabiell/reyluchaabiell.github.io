@@ -115,3 +115,29 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+// === RENDER DIAGRAM MERMAID (OTOMATIS JIKA ADA BLOK MERMAID) ===
+const mermaidBlocks = document.querySelectorAll('pre code.language-mermaid');
+
+if (mermaidBlocks.length > 0) {
+  import('[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs)')
+    .then(async ({ default: mermaid }) => {
+      mermaidBlocks.forEach((block) => {
+        const pre = block.parentElement;
+        const container = document.createElement('pre');
+        container.className = 'mermaid';
+        container.textContent = block.textContent;
+        pre.replaceWith(container);
+      });
+
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        securityLevel: 'strict'
+      });
+
+      await mermaid.run({
+        querySelector: '.mermaid'
+      });
+    });
+}

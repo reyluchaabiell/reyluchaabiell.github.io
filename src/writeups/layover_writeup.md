@@ -113,6 +113,8 @@ sudo su
 ip a
 ```
 - The goal is to see what networks this terminal is connected to
+
+
 **📤 Result:**
 ```text
 1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000

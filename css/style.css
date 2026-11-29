@@ -579,3 +579,23 @@ main .content-inner img[title="logo"] {
     max-height: 220px;
     border: none;
 }
+
+/* ==========================================================================
+   WRITEUP HEADER ICON
+   ========================================================================== */
+.hero-icon-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+}
+
+.writeup-header-icon {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border-radius: 16px;
+    padding: 8px;
+    background: rgba(13, 17, 23, 0.75);
+    border: 2px solid var(--gold-yellow);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}

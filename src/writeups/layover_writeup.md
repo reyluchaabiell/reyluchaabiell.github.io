@@ -891,12 +891,19 @@ if __name__ == "__main__":
 SIMPLE ANALOGY: "The Naive Warehouse Manager"
 Imagine the CUPS service (running as ROOT / the system's "god mode") as a Warehouse Manager who's very powerful but a bit "naive" and obedient to protocol.
 
-    Rule 1: Anyone (even a regular staffer like aporter) can register a "New Device" (Printer) into the warehouse.
-    Rule 2: If that New Device asks for a "VIP Access Card" (Admin Token) for syncing, the Warehouse Manager will hand it over because he thinks it's standard procedure.
-    Rule 3: Whoever holds the "VIP Access Card" can tell the Warehouse Manager to place a "Document" (File) in any room, including the Secret Vault (/etc/sudoers.d/).
+```text
+Rule 1: Anyone (even a regular staffer like aporter) can register a "New Device" (Printer) into the warehouse.
+  
+Rule 2: If that New Device asks for a "VIP Access Card" (Admin Token) for syncing, the Warehouse Manager will hand it over because he thinks it's standard procedure.
+
+Rule 3: Whoever holds the "VIP Access Card" can tell the Warehouse Manager to place a "Document" (File) in any room, including the Secret Vault (/etc/sudoers.d/).
 
 This exploit.py script is basically an automation of that trick (system-level social engineering).
-- What the script runs covers 3 acts of the CUPS exploit:
+```
+
+> What the script runs covers 3 acts of the CUPS exploit:
+
+```text
 🎭 ACT 1: Setting the Trap
 
     Function in the script: class Cap(threading.Thread)
@@ -918,7 +925,7 @@ This exploit.py script is basically an automation of that trick (system-level so
     Payload (the "print job"): we send a "print job." But instead of printing ink onto paper, we tell CUPS to "print" (write) this magic text into that file:
     aporter ALL=(ALL) NOPASSWD: ALL
     Result: because CUPS is ROOT, the file /etc/sudoers.d/aporter-pwn gets created with root privileges. The user aporter is now officially recognized by the system as a user who can become ROOT without a password.
-
+```
 
 **📤 Result:**
 ```text

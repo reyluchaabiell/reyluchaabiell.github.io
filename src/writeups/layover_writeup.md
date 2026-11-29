@@ -979,9 +979,9 @@ In pentesting it's crucial to look for processes running as root and find the re
 ```text
 Short chain from start to finish (see the full script per step above):
 1. RDP contractor:Contractor2026! -> sudo su -> enable wlan2/wlan3
-2. Sniff wlan3 (monitor mode) -> capture jenny:Fl1ghtDeck2026!
+2. Sniff wlan3 (monitor mode) -> capture jenny:<redacted>
 3. Login /admin Craft CMS -> rce.py (Yii Gadget Chain) -> reverse shell www-data
-4. cat .env -> grab CRAFT_SECURITY_KEY -> decryptByKey() -> Skyp0rt_Relay!26
+4. cat .env -> grab CRAFT_SECURITY_KEY -> decryptByKey() -> <redacted>
 5. ssh aporter@target -> user.txt
 6. exploit.py (CUPS IPP token leak) -> write /etc/sudoers.d/aporter-pwn -> sudo -n /bin/bash -p -> root.txt
 ```

@@ -559,3 +559,23 @@ body.mermaid-modal-open {
         display: none;
     }
 }
+
+/* ==========================================================================
+   WRITEUP CONTENT IMAGES (RESPONSIVE & LOGO SIZING)
+   ========================================================================== */
+.writeup-content img {
+    display: block;
+    max-width: 100%;
+    max-height: 450px;
+    width: auto;
+    height: auto;
+    margin: 1.5rem auto;
+    border-radius: 8px;
+    border: 1px solid #30363d;
+}
+
+/* Ukuran lebih ringkas khusus ikon/badge yang diberi title "logo" */
+.writeup-content img[title="logo"] {
+    max-height: 240px;
+    border: none;
+}

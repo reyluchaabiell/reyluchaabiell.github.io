@@ -586,7 +586,7 @@ main .content-inner img[title="logo"] {
 
 .writeup-page .writeup-hero {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 64px;
+    grid-template-columns: minmax(0, 1fr) 90px;
     align-items: center;
     gap: 1rem;
     width: 100%;
@@ -597,9 +597,9 @@ main .content-inner img[title="logo"] {
 }
 
 .writeup-page .hero-icon-wrap {
-    width: 64px !important;
-    height: 64px !important;
-    min-width: 64px;
+    width: 90px !important;
+    height: 90px !important;
+    min-width: 90px;
 
     display: flex;
     align-items: center;
@@ -617,11 +617,11 @@ main .content-inner img[title="logo"] {
 .writeup-page .hero-icon-wrap img.writeup-header-icon {
     display: block !important;
 
-    width: 64px !important;
-    height: 64px !important;
+    width: 90px !important;
+    height: 90px !important;
 
-    max-width: 64px !important;
-    max-height: 64px !important;
+    max-width: 90px !important;
+    max-height: 90px !important;
 
     object-fit: contain;
 

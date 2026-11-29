@@ -6,23 +6,25 @@ bodyClass: writeup-page
 {%- set related = collections.writeups | related(category, page.url) -%}
 
 <header class="writeup-hero">
+    <div class="hero-main">
+        <div class="hero-meta">
+            <span class="category-badge">{{ category }}</span>
+            <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="{{ date | isoDate }}">{{ date | tanggalIndo }}</time></span>
+        </div>
+        <h1 class="hero-title glitch">{{ title }}</h1>
+        {% if tags %}
+        <ul class="tag-list" aria-label="Tags">
+            {% for tag in tags %}{% if tag != "writeups" %}
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> {{ tag }}</li>
+            {% endif %}{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+
     {% if icon %}
     <div class="hero-icon-wrap">
-        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="96" height="96" decoding="async">
+        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="120" height="120" decoding="async">
     </div>
-    {% endif %}
-
-    <div class="hero-meta">
-        <span class="category-badge">{{ category }}</span>
-        <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="{{ date | isoDate }}">{{ date | tanggalIndo }}</time></span>
-    </div>
-    <h1 class="hero-title glitch">{{ title }}</h1>
-    {% if tags %}
-    <ul class="tag-list" aria-label="Tags">
-        {% for tag in tags %}{% if tag != "writeups" %}
-        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> {{ tag }}</li>
-        {% endif %}{% endfor %}
-    </ul>
     {% endif %}
 </header>
 

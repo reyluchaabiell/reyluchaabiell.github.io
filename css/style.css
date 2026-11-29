@@ -637,20 +637,20 @@ main .content-inner img[title="logo"] {
 /* Mobile Responsive */
 @media (max-width: 480px) {
     .writeup-page .writeup-hero {
-        grid-template-columns: minmax(0, 1fr) 52px;
+        grid-template-columns: minmax(0, 1fr) 65px;
         gap: 0.75rem;
     }
 
     .writeup-page .hero-icon-wrap {
-        width: 52px !important;
-        height: 52px !important;
-        min-width: 52px;
+        width: 65px !important;
+        height: 65px !important;
+        min-width: 65px;
     }
 
     .writeup-page .hero-icon-wrap img.writeup-header-icon {
-        width: 52px !important;
-        height: 52px !important;
-        max-width: 52px !important;
-        max-height: 52px !important;
+        width: 65px !important;
+        height: 65px !important;
+        max-width: 65px !important;
+        max-height: 65px !important;
     }
 }

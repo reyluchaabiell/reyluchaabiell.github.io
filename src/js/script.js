@@ -149,7 +149,6 @@ if (mermaidBlocks.length > 0) {
         const svg = mermaidEl.querySelector('svg');
         if (!svg) return;
 
-        // Bebaskan ukuran SVG agar teks di dalam node tetap tajam & tidak menyusut
         svg.style.maxWidth = 'none';
         svg.removeAttribute('height');
 
@@ -177,12 +176,16 @@ if (mermaidBlocks.length > 0) {
         let startX = 0;
         let startY = 0;
 
-        const MIN_SCALE = 0.3;
-        const MAX_SCALE = 4;
-        const PAN_STEP = 70;
+        const MIN_SCALE = 0.2;
+        const MAX_SCALE = 10; // Maksimal zoom 1000%
+        const PAN_STEP = 80;
+
+        const hint = document.createElement('span');
+        hint.className = 'mermaid-hint';
 
         const applyTransform = () => {
           stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+          hint.textContent = `Zoom: ${Math.round(scale * 100)}% · Drag to pan · Ctrl+Scroll or +/- to zoom`;
         };
 
         const resetView = () => {
@@ -199,16 +202,17 @@ if (mermaidBlocks.length > 0) {
           applyTransform();
         };
 
-        const zoomBy = (delta) => {
+        // Zoom multiplikatif agar tetap responsif hingga 1000% dan fokus ke titik kursor/tengah
+        const zoomByFactor = (factor, originX, originY) => {
           const vpRect = viewport.getBoundingClientRect();
-          const centerX = vpRect.width / 2;
-          const centerY = vpRect.height / 2;
-          const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, +(scale + delta).toFixed(2)));
+          const cx = originX ?? vpRect.width / 2;
+          const cy = originY ?? vpRect.height / 2;
+          const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, +(scale * factor).toFixed(3)));
           if (newScale === scale) return;
 
           const ratio = newScale / scale;
-          panX = centerX - (centerX - panX) * ratio;
-          panY = centerY - (centerY - panY) * ratio;
+          panX = cx - (cx - panX) * ratio;
+          panY = cy - (cy - panY) * ratio;
           scale = newScale;
           applyTransform();
         };
@@ -242,11 +246,24 @@ if (mermaidBlocks.length > 0) {
         viewport.addEventListener('pointerup', stopDrag);
         viewport.addEventListener('pointercancel', stopDrag);
 
-        // Zoom lewat Ctrl+Scroll (atau langsung Scroll saat mode Fullscreen)
+        // Double-click untuk langsung perbesar 2.2x ke titik kursor (atau reset jika sudah besar)
+        viewport.addEventListener('dblclick', (e) => {
+          const vpRect = viewport.getBoundingClientRect();
+          if (scale < 2.5) {
+            zoomByFactor(2.2, e.clientX - vpRect.left, e.clientY - vpRect.top);
+          } else {
+            resetView();
+          }
+        });
+
+        // Zoom tepat di posisi kursor lewat Ctrl+Scroll (atau langsung Scroll saat mode Fullscreen)
         viewport.addEventListener('wheel', (e) => {
           if (e.ctrlKey || e.metaKey || wrapper.classList.contains('is-fullscreen')) {
             e.preventDefault();
-            zoomBy(e.deltaY < 0 ? 0.2 : -0.2);
+            const vpRect = viewport.getBoundingClientRect();
+            const originX = e.clientX - vpRect.left;
+            const originY = e.clientY - vpRect.top;
+            zoomByFactor(e.deltaY < 0 ? 1.25 : 1 / 1.25, originX, originY);
           }
         }, { passive: false });
 
@@ -280,7 +297,6 @@ if (mermaidBlocks.length > 0) {
           return btn;
         };
 
-        // Kontrol Kanan Atas: Fullscreen & Copy Source
         const topControls = document.createElement('div');
         topControls.className = 'mermaid-top-controls';
 
@@ -298,7 +314,6 @@ if (mermaidBlocks.length > 0) {
 
         topControls.append(fsBtn, copyBtn);
 
-        // Kontrol Kanan Bawah (D-Pad Arah + Reset + Zoom +/-)
         const bottomControls = document.createElement('div');
         bottomControls.className = 'mermaid-bottom-controls';
 
@@ -324,19 +339,13 @@ if (mermaidBlocks.length > 0) {
 
         const zoomCol = document.createElement('div');
         zoomCol.className = 'mermaid-zoom-col';
-        const zoomInBtn = makeBtn('Zoom In', 'M12 5v14M5 12h14', () => zoomBy(0.25));
-        const zoomOutBtn = makeBtn('Zoom Out', 'M5 12h14', () => zoomBy(-0.25));
+        const zoomInBtn = makeBtn('Zoom In', 'M12 5v14M5 12h14', () => zoomByFactor(1.4));
+        const zoomOutBtn = makeBtn('Zoom Out', 'M5 12h14', () => zoomByFactor(1 / 1.4));
         zoomCol.append(zoomInBtn, zoomOutBtn);
 
         bottomControls.append(dpad, zoomCol);
-
-        const hint = document.createElement('span');
-        hint.className = 'mermaid-hint';
-        hint.textContent = 'Drag to pan · Ctrl+Scroll or +/- to zoom';
-
         wrapper.append(topControls, bottomControls, hint);
 
-        // Kontrol Keyboard (Panah, +/-, dan Esc untuk keluar Fullscreen)
         wrapper.addEventListener('keydown', (e) => {
           if (e.key === 'Escape' && wrapper.classList.contains('is-fullscreen')) {
             wrapper.classList.remove('is-fullscreen');
@@ -344,10 +353,10 @@ if (mermaidBlocks.length > 0) {
             requestAnimationFrame(resetView);
           } else if (e.key === '+' || e.key === '=') {
             e.preventDefault();
-            zoomBy(0.25);
+            zoomByFactor(1.4);
           } else if (e.key === '-') {
             e.preventDefault();
-            zoomBy(-0.25);
+            zoomByFactor(1 / 1.4);
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             panY += PAN_STEP;

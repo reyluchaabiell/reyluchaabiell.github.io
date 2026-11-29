@@ -425,21 +425,138 @@ main { flex: 1; min-width: 0; }
 }
 
 /* ==========================================================================
-   MERMAID DIAGRAM (WRITEUP)
+   MERMAID INTERACTIVE PAN & ZOOM VIEWER
    ========================================================================== */
-pre.mermaid {
+body.mermaid-modal-open {
+    overflow: hidden;
+}
+
+.mermaid-viewer {
+    position: relative;
     background-color: #0d1117;
     border: 1px solid #30363d;
     border-left: 4px solid var(--gold-yellow);
     border-radius: 8px;
-    padding: 1.5rem;
     margin: 1.5rem 0;
-    display: flex;
-    justify-content: center;
-    overflow-x: auto;
+    height: 360px;
+    overflow: hidden;
+    user-select: none;
 }
 
-pre.mermaid svg {
-    max-width: 100%;
-    height: auto;
+.mermaid-viewer:focus-visible {
+    outline: 2px solid var(--gold-yellow);
+    outline-offset: 2px;
+}
+
+.mermaid-viewer.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    z-index: 9999;
+}
+
+.mermaid-viewport {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+}
+
+.mermaid-viewport.is-grabbing {
+    cursor: grabbing;
+}
+
+.mermaid-stage {
+    transform-origin: 0 0;
+    display: inline-block;
+    will-change: transform;
+}
+
+.mermaid-top-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+}
+
+.mermaid-bottom-controls {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    z-index: 10;
+}
+
+.mermaid-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 32px);
+    grid-template-rows: repeat(3, 32px);
+    gap: 4px;
+}
+
+.dpad-up    { grid-column: 2; grid-row: 1; }
+.dpad-left  { grid-column: 1; grid-row: 2; }
+.dpad-reset { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down  { grid-column: 2; grid-row: 3; }
+
+.mermaid-zoom-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mermaid-ctrl-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(22, 27, 34, 0.92);
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.mermaid-ctrl-btn:hover {
+    background: #21262d;
+    border-color: var(--gold-yellow);
+    color: var(--gold-yellow);
+}
+
+.mermaid-ctrl-btn.is-copied {
+    border-color: #27c93f;
+    color: #27c93f;
+}
+
+.mermaid-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    font-size: 0.75rem;
+    color: #8b949e;
+    background: rgba(13, 17, 23, 0.85);
+    padding: 4px 8px;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+@media screen and (max-width: 640px) {
+    .mermaid-viewer {
+        height: 300px;
+    }
+    .mermaid-hint {
+        display: none;
+    }
 }

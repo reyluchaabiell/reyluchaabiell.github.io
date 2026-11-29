@@ -98,7 +98,7 @@ Nmap done: 1 IP address (1 host up) scanned in 26.11 seconds
 
 ```
 
-**🧠 Interpretation:**
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**
 Two open ports here: SSH 22 and 3389 ms-wbt-server
 - Port 22 SSH isn't accessible right now, since we don't have the credential it needs — trying it now would just fail with the current credential. Maybe later on, after a few more stages, we'll find a way in.
 - Port 3389 RDP makes sense to access since we were given an initial credential, and sure enough, it works.
@@ -143,7 +143,7 @@ ip a
 ```
 - We found one internal NAT network (eth0) and two virtual Wi-Fi interfaces, wlan2 and wlan3, both in DOWN state
 
-**🧠 Interpretation:** 
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** 
 In an airport (airside) environment, workstations often have a physical/virtual Wi-Fi card to connect to the airport's or an aircraft's operational network. We need to bring it up to see what's out there "in the air."
 
 #### Step 3 — Wi-Fi Enumeration & Association
@@ -182,7 +182,7 @@ BSS 02:00:00:00:00:00(on wlan2)
 		 * Operating Mode Notification
 ```
 
-**🧠 Interpretation:**
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**
 wlan2 detects the SSID "HTB International WiFi" with a very strong signal (-30 dBm) and OPEN with no Privacy tag (no WPA/WPA2 encryption). This is an Open Network Vulnerability. We connect to this network to get a route to the internal server. After enabling Wi-Fi, we can also see a website open in Chromium on the RDP session, where we find the endpoint http://portal.international.htb/miles/, which might be useful in the next stage!
 
 #### Step 4 — Website Enumeration
@@ -195,7 +195,7 @@ wlan2 detects the SSID "HTB International WiFi" with a very strong signal (-30 d
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:**
 - But even with admin access, the result is unsatisfying — no escalation path — so I figured this part of the website is a dead end
 
-**🧠 Interpretation:** 
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** 
 The website dead end proves we need to take another route, and we now know the Wi-Fi network has no encryption, which makes things easier if we can capture plaintext credentials flowing through the network!
 
 #### Step 5 — Internal Recon & Sniffing
@@ -218,7 +218,8 @@ Capturing on 'wlan3'
 1 packet captured
 ```
 
-**🧠 Interpretation:** Yep, the result is exactly what we predicted — we can capture a plaintext credential, so we moved on to network sniffing. Since wlan3 is on the same channel as the Access Point, we switched it to Monitor Mode (capturing every packet in the air, not just packets addressed to our own MAC address).
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** 
+Yep, the result is exactly what we predicted — we can capture a plaintext credential, so we moved on to network sniffing. Since wlan3 is on the same channel as the Access Point, we switched it to Monitor Mode (capturing every packet in the air, not just packets addressed to our own MAC address).
 As a result, we captured a plaintext HTTP POST request from user jenny with password <redacted>. This is a fatal weakness: unencrypted credential transmission (HTTP over Open Wi-Fi).
 
 ## 4. Exploitation / Solution
@@ -541,7 +542,7 @@ whoami
 www-data
 ```
 
-**🧠 Interpretation:** 
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** 
 At first I thought this Blind SQLi was the way in, and after trying to crack the fully extracted password hash it turned out to be a rabbit hole, not worth it. But I found a new vulnerability factor that leads to RCE, since Craft CMS is built on top of the Yii framework. This version is vulnerable to Deserialization / SSTI via a Gadget Chain in the search feature.
 The PoC I did was using a Python script that crafts the JSON payload with the class yii\behaviors\AttributeTypecastBehavior to execute a bash command and pop a reverse shell.
 
@@ -653,7 +654,7 @@ aporter@portal:~$ cat user.txt
 ```
 - We got an SSH shell as aporter and grabbed the user flag!!!
 
-**🧠 Interpretation:**
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**
 Standard enumeration that reads the .env config file leaks important data like CRAFT_SECURITY_KEY and CRAFT_DB_PASSWORD, which we can use to read the database config from the htbairways_settings table in the Craft CMS database, where there's a data leak in mailRelayPassword. Since we have the key, we can use it to decrypt and produce a password we can use to access SSH.
 
 #### Step 8 — Local Enumeration & Privilege Escalation
@@ -903,18 +904,18 @@ This exploit.py script is basically an automation of that trick (system-level so
 
 > What the script runs covers 3 acts of the CUPS exploit:
 
-- 🎭 ACT 1: Setting the Trap
+- ACT 1: Setting the Trap
     Function in the script: class Cap(threading.Thread)
     What happens? The script opens a "fake shop" (server listener) at local address 127.0.0.1 port 9189. This shop pretends to be a printer.
     The trick: when CUPS reaches out to this fake shop to say hi to the new printer, the fake shop replies with an error message: "HTTP 401 Unauthorized. I'm locked, please show your VIP Access Card (Token)!" (Header: WWW-Authenticate: Local trc="y").
 
-- 🎭 ACT 2: Stealing the Vault Key (The Token Leak)
+-  ACT 2: Stealing the Vault Key (The Token Leak)
     Function in the script: the beginning of def main()
     What happens? The script tells CUPS: "Hey CUPS, please add a new printer, its address is at my fake shop (port 9189) okay?".
     Result: Naive CUPS will contact port 9189. Our fake shop refuses and asks for the Token. CUPS, thinking this is a normal printer-to-printer sync procedure, leaks its secret Admin Token across the network. Our fake shop captures that token (self.token = tok).
     Current status: we (user aporter) now hold CUPS's VIP Access Card (Admin Token).
 
-- 🎭 ACT 3: Writing the Magic Letter (Arbitrary File Write)
+-  ACT 3: Writing the Magic Letter (Arbitrary File Write)
     Function in the script: def drop(tok, tag, path, payload, tries=12)
     What happens? Now that we have the Admin Token, we can tell CUPS (running as ROOT) to do pretty much anything.
     The trick: we tell CUPS to create another printer, but this time its address (device-uri) isn't a physical machine, it's a system file: file:///etc/sudoers.d/aporter-pwn.
@@ -983,7 +984,7 @@ root@portal:/tmp# cat /root/root.txt
 ```
 - PWNED!!!
 
-**🧠 Interpretation:**
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**
 In pentesting it's crucial to look for processes running as root and find the relationships between users. In this phase we proved the CUPS service is affected by a Logic Flaw in the IPP (Internet Printing Protocol) that turns the "print a document" feature into an Arbitrary File Write weapon with ROOT privileges.
 
 ### Exploit / Solver Script (full chain summary)

@@ -1162,7 +1162,7 @@ In pentesting it's crucial to look for processes running as root and find the re
 </table>
 <p><strong>Secure code example (secret storage mitigation):</strong></p>
 <pre><code class="language-bash"># Before (vulnerable) — the encryption key &amp; encrypted data live on the same server
-CRAFT_SECURITY_KEY=IGckihiFK64_lrSgJJ6QLkiPz-ow13Lr   # in .env, readable if RCE is achieved
+CRAFT_SECURITY_KEY=&lt;redacted&gt;   # in .env, readable if RCE is achieved
 
 # After (safer) — the key is pulled from an external secret manager at runtime
 CRAFT_SECURITY_KEY=$(vault kv get -field=craft_security_key secret/craft-cms)

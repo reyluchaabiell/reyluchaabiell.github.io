@@ -111,6 +111,8 @@ main:focus { outline: none; }
     display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
     color: var(--text); font-size: 1.2rem; border-radius: 50%;
     transition: color .2s, background-color .2s, transform .2s var(--ease);
+    text-decoration: none;
+    border-bottom: none;
 }
 .social-icons a:hover { color: var(--amber); background: var(--surface-2); transform: translateY(-2px); }
 

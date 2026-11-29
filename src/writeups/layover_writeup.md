@@ -15,7 +15,7 @@ description: "Full walkthrough of HackTheBox Layover (Medium): Open Wi-Fi creden
 | **Machine Author** | TRX |
 | **Core Techniques** | Open Wi-Fi Sniffing → Craft CMS Yii RCE (`CVE-2026-25498`) → `.env` Decryption → CUPS IPP Arbitrary Write (`CVE-2026-34990`) |
 
-![Screenshot](../img/step3.jpg)
+![Screenshot](../img/layover/layover.webp)
 
 ### Attack Chain Overview
 

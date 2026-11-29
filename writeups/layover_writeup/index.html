@@ -75,7 +75,7 @@
 
 <aside class="tldr-box" aria-labelledby="tldr-title">
     <h2 id="tldr-title"><i class="fas fa-bolt" aria-hidden="true"></i> TL;DR (Executive Summary)</h2>
-    <p>Starting from RDP with contractor credentials, we enable the workstation&#39;s virtual Wi-Fi interfaces and sniff plaintext Craft CMS credentials (jenny:Fl1ghtDeck2026!) over an unencrypted open AP. After bypassing a Blind SQLi rabbit hole, we achieve www-data RCE via a Yii Gadget Chain, decrypt an SMTP password from .env to SSH as aporter, and exploit a vulnerable CUPS service (CVE-2026-34990) to leak its local admin token and write an arbitrary sudoers rule for root.</p>
+    <p>Starting from RDP with contractor credentials, we enable the workstation&#39;s virtual Wi-Fi interfaces and sniff plaintext Craft CMS credentials over an unencrypted open AP. After bypassing a Blind SQLi rabbit hole, we achieve www-data RCE via a Yii Gadget Chain, decrypt an SMTP password from .env to SSH as aporter, and exploit a vulnerable CUPS service (CVE-2026-34990) to leak its local admin token and write an arbitrary sudoers rule for root.</p>
 </aside>
 
 
@@ -106,7 +106,7 @@
 </tr>
 </tbody>
 </table>
-<p><img src="../img/layover/layover.webp" alt="Screenshot"></p>
+<p><img src="/img/layover/layover.webp" alt="Screenshot"></p>
 <h3>Attack Chain Overview</h3>
 <pre><code class="language-mermaid">graph LR
     A[&quot;Initial creds&lt;br/&gt;contractor:Contractor2026!&quot;] --&gt; B[&quot;RDP access&lt;br/&gt;root shell via sudo su&quot;]

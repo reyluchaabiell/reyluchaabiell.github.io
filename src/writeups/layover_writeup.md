@@ -1044,11 +1044,11 @@ CRAFT_SECURITY_KEY=$(vault kv get -field=craft_security_key secret/craft-cms)
 | 00:05 | Logged into RDP with `contractor`, checked `ip a`, found wlan2/wlan3 down |
 | 00:10 | Enabled wlan2, scanned, found SSID "HTB International WiFi" (open) |
 | 00:15 | Tried logging into `/miles` with `admin:admin` — dead end |
-| 00:20 | Monitor mode on wlan3, sniffed for 120 seconds, got `jenny:Fl1ghtDeck2026!` |
+| 00:20 | Monitor mode on wlan3, sniffed for 120 seconds, got `jenny:<redacted>` |
 | 00:30 | Logged into Craft CMS `/admin`, fingerprinted version 5.9.8, tried Blind SQLi (CVE-2026-31858) |
 | 00:50 | Blind SQLi succeeded in extracting the admin hash, but cracking it became a rabbit hole |
 | 01:00 | Ran `rce.py` (Yii Gadget Chain) → `www-data` reverse shell |
-| 01:10 | Read `.env`, decrypted `mailRelayPassword` → `Skyp0rt_Relay!26` |
+| 01:10 | Read `.env`, decrypted `mailRelayPassword` → `<redacted>` |
 | 03:51 (≈14:01) | SSH'd in as `aporter`, grabbed `user.txt` |
 | 04:10 (≈14:20) | Local enumeration, found vulnerable CUPS 2.4.7 |
 | 04:20 | Ran `exploit.py` (CUPS IPP token leak), `sudo -n /bin/bash -p` → `root.txt` 🏁 |

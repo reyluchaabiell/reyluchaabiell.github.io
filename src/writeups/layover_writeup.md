@@ -227,7 +227,7 @@ As a result, we captured a plaintext HTTP POST request from user jenny with pass
 #### Step 6 — Web Exploitation (Craft CMS Exploitation)
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:** Escalate now that we have a new /admin login panel endpoint
 
-**⌨️ Action:**
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:**
 - Yep, totally by accident, and as is typical in pentesting, we tried something common for enumeration on http://portal.international.htb/, manually enumerating directories, and found the login panel endpoint /admin
 - If you enter the credential we have, jenny:<redacted>, we can access the Craft CMS dashboard panel
 - At first I found that the version shown on the UI was Craft CMS 5.9.8, and I found a report about a Blind SQLi, CVE-2026-31858

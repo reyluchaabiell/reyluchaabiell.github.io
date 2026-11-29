@@ -6,6 +6,12 @@ bodyClass: writeup-page
 {%- set related = collections.writeups | related(category, page.url) -%}
 
 <header class="writeup-hero">
+    {% if icon %}
+    <div class="hero-icon-wrap">
+        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="96" height="96" decoding="async">
+    </div>
+    {% endif %}
+
     <div class="hero-meta">
         <span class="category-badge">{{ category }}</span>
         <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="{{ date | isoDate }}">{{ date | tanggalIndo }}</time></span>

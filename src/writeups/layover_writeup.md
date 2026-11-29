@@ -1,6 +1,6 @@
 ---
 layout: writeup-layout.njk
-title: "HTB: Layover — Full Walkthrough"
+title: "HTB Season 12: Layover — Full Walkthrough"
 date: 2026-11-28
 category: WEB
 tags: ["writeups", "htb", "boot2root", "wifi-sniffing", "craft-cms", "yii-rce", "cups", "privesc"]

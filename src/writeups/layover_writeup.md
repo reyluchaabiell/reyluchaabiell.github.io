@@ -891,7 +891,6 @@ if __name__ == "__main__":
 SIMPLE ANALOGY: "The Naive Warehouse Manager"
 Imagine the CUPS service (running as ROOT / the system's "god mode") as a Warehouse Manager who's very powerful but a bit "naive" and obedient to protocol.
 
-```text
 Rule 1: Anyone (even a regular staffer like aporter) can register a "New Device" (Printer) into the warehouse.
   
 Rule 2: If that New Device asks for a "VIP Access Card" (Admin Token) for syncing, the Warehouse Manager will hand it over because he thinks it's standard procedure.
@@ -899,33 +898,29 @@ Rule 2: If that New Device asks for a "VIP Access Card" (Admin Token) for syncin
 Rule 3: Whoever holds the "VIP Access Card" can tell the Warehouse Manager to place a "Document" (File) in any room, including the Secret Vault (/etc/sudoers.d/).
 
 This exploit.py script is basically an automation of that trick (system-level social engineering).
-```
+
 
 > What the script runs covers 3 acts of the CUPS exploit:
 
-```text
-🎭 ACT 1: Setting the Trap
-
+- 🎭 ACT 1: Setting the Trap
     Function in the script: class Cap(threading.Thread)
     What happens? The script opens a "fake shop" (server listener) at local address 127.0.0.1 port 9189. This shop pretends to be a printer.
     The trick: when CUPS reaches out to this fake shop to say hi to the new printer, the fake shop replies with an error message: "HTTP 401 Unauthorized. I'm locked, please show your VIP Access Card (Token)!" (Header: WWW-Authenticate: Local trc="y").
 
-🎭 ACT 2: Stealing the Vault Key (The Token Leak)
-
+- 🎭 ACT 2: Stealing the Vault Key (The Token Leak)
     Function in the script: the beginning of def main()
     What happens? The script tells CUPS: "Hey CUPS, please add a new printer, its address is at my fake shop (port 9189) okay?".
     Result: Naive CUPS will contact port 9189. Our fake shop refuses and asks for the Token. CUPS, thinking this is a normal printer-to-printer sync procedure, leaks its secret Admin Token across the network. Our fake shop captures that token (self.token = tok).
     Current status: we (user aporter) now hold CUPS's VIP Access Card (Admin Token).
 
-🎭 ACT 3: Writing the Magic Letter (Arbitrary File Write)
-
+- 🎭 ACT 3: Writing the Magic Letter (Arbitrary File Write)
     Function in the script: def drop(tok, tag, path, payload, tries=12)
     What happens? Now that we have the Admin Token, we can tell CUPS (running as ROOT) to do pretty much anything.
     The trick: we tell CUPS to create another printer, but this time its address (device-uri) isn't a physical machine, it's a system file: file:///etc/sudoers.d/aporter-pwn.
     Payload (the "print job"): we send a "print job." But instead of printing ink onto paper, we tell CUPS to "print" (write) this magic text into that file:
     aporter ALL=(ALL) NOPASSWD: ALL
     Result: because CUPS is ROOT, the file /etc/sudoers.d/aporter-pwn gets created with root privileges. The user aporter is now officially recognized by the system as a user who can become ROOT without a password.
-```
+
 
 **📤 Result:**
 ```text

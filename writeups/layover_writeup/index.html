@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b1114">
+    <meta name="description" content="Full walkthrough of HackTheBox Layover (Medium): Open Wi-Fi credential sniffing, Craft CMS Yii Gadget Chain RCE, .env secret decryption, and CUPS IPP local privilege escalation.">
+    <!-- CSP via meta (GitHub Pages cannot send headers). No inline scripts/styles are used anywhere. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: https://www.hackthebox.com; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>HTB: Layover — Full Walkthrough - r3yshellz BLOG</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Icon font only (decorative icons are aria-hidden) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="/js/script.js" defer></script>
+</head>
+<body class="writeup-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- SITE HEADER: sticky bar on mobile, fixed sidebar on desktop -->
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="r3yshellz - go to homepage">
+            <img src="/img/profile.png" alt="" class="profile-pic" width="1024" height="1024" decoding="async">
+            <span class="brand-text">
+                <span class="nickname">r3yshellz</span>
+                <span class="motto">"Hunt Logic, Not Luck"</span>
+            </span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary">
+            <a href="/" class="nav-link"><i class="fa-solid fa-house" aria-hidden="true"></i> <span>HOMEPAGE</span></a>
+            <a href="/writeups" class="nav-link" aria-current="page"><i class="fas fa-folder-open" aria-hidden="true"></i> <span>WRITEUPS</span></a>
+            <a href="/profile" class="nav-link"><i class="fas fa-user-shield" aria-hidden="true"></i> <span>PROFILE</span></a>
+        </nav>
+
+        <nav class="social-icons" aria-label="Social links">
+            <a href="https://github.com/reyluchaabiell" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in new tab)"><i class="fab fa-github" aria-hidden="true"></i></a>
+            <a href="https://www.linkedin.com/in/reylucha-biel/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in new tab)"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
+            <a href="https://www.instagram.com/reylucha_biel/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (opens in new tab)"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+            <a href="mailto:biellreyluchaa@gmail.com" aria-label="Send email"><i class="fas fa-envelope" aria-hidden="true"></i></a>
+        </nav>
+    </header>
+
+    <div class="page">
+        <main id="main" tabindex="-1">
+            <div class="content-inner">
+                <header class="writeup-hero">
+    <div class="hero-meta">
+        <span class="category-badge">WEB</span>
+        <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="2026-11-28">28 Nov 2026</time></span>
+    </div>
+    <h1 class="hero-title glitch">HTB: Layover — Full Walkthrough</h1>
+    
+    <ul class="tag-list" aria-label="Tags">
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> htb</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> boot2root</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> wifi-sniffing</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> craft-cms</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> yii-rce</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> cups</li>
+        
+        <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> privesc</li>
+        
+    </ul>
+    
+</header>
+
+
+<aside class="tldr-box" aria-labelledby="tldr-title">
+    <h2 id="tldr-title"><i class="fas fa-bolt" aria-hidden="true"></i> TL;DR (Executive Summary)</h2>
+    <p>Starting from RDP with contractor credentials, we enable the workstation&#39;s virtual Wi-Fi interfaces and sniff plaintext Craft CMS credentials (jenny:Fl1ghtDeck2026!) over an unencrypted open AP. After bypassing a Blind SQLi rabbit hole, we achieve www-data RCE via a Yii Gadget Chain, decrypt an SMTP password from .env to SSH as aporter, and exploit a vulnerable CUPS service (CVE-2026-34990) to leak its local admin token and write an arbitrary sudoers rule for root.</p>
+</aside>
+
+
+<article class="writeup-content prose">
+    <table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Author</strong></td>
+<td>Reylucha Biel</td>
+</tr>
+<tr>
+<td><strong>Platform / Difficulty</strong></td>
+<td>HackTheBox — Medium (845 xp)</td>
+</tr>
+<tr>
+<td><strong>Machine Author</strong></td>
+<td>TRX</td>
+</tr>
+<tr>
+<td><strong>Core Techniques</strong></td>
+<td>Open Wi-Fi Sniffing → Craft CMS Yii RCE (<code>CVE-2026-25498</code>) → <code>.env</code> Decryption → CUPS IPP Arbitrary Write (<code>CVE-2026-34990</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3>Attack Chain Overview</h3>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Initial creds&lt;br/&gt;contractor:Contractor2026!&quot;] --&gt; B[&quot;RDP access&lt;br/&gt;root shell via sudo su&quot;]
+    B --&gt; C[&quot;Enable Wi-Fi&lt;br/&gt;wlan2 / wlan3&quot;]
+    C --&gt; D[&quot;Open SSID found&lt;br/&gt;HTB International WiFi&quot;]
+    D --&gt; E[&quot;Monitor mode sniffing&lt;br/&gt;wlan3&quot;]
+    E --&gt; F[&quot;Plaintext creds captured&lt;br/&gt;jenny:Fl1ghtDeck2026!&quot;]
+    F --&gt; G[&quot;Craft CMS /admin login&quot;]
+    G --&gt; H[&quot;Blind SQLi&lt;br/&gt;CVE-2026-31858 (rabbit hole)&quot;]
+    G --&gt; I[&quot;Yii Gadget Chain RCE&lt;br/&gt;reverse shell as www-data&quot;]
+    I --&gt; J[&quot;Read .env&lt;br/&gt;CRAFT_SECURITY_KEY leak&quot;]
+    J --&gt; K[&quot;Decrypt mailRelayPassword&lt;br/&gt;Skyp0rt_Relay!26&quot;]
+    K --&gt; L[&quot;SSH as aporter&lt;br/&gt;user.txt&quot;]
+    L --&gt; M[&quot;CUPS IPP token leak&lt;br/&gt;CVE-2026-34990&quot;]
+    M --&gt; N[&quot;Arbitrary write to sudoers.d&lt;br/&gt;root.txt 🏁&quot;]
+</code></pre>
+
+</article>
+
+<section class="share-section" aria-labelledby="share-title">
+    <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>
+    <p>Found an interesting vulnerability or want to discuss it? Share this article with other security professionals:</p>
+    <div class="share-buttons">
+        <a href="https://twitter.com/intent/tweet?text=HTB%3A%20Layover%20%E2%80%94%20Full%20Walkthrough&url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Flayover_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn twitter"><i class="fab fa-x-twitter" aria-hidden="true"></i> X (Twitter)<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Flayover_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn linkedin"><i class="fab fa-linkedin-in" aria-hidden="true"></i> LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://api.whatsapp.com/send?text=HTB%3A%20Layover%20%E2%80%94%20Full%20Walkthrough%20-%20https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Flayover_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn whatsapp"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp<span class="sr-only"> (opens in new tab)</span></a>
+        <button type="button" class="btn share-btn copy" data-copy>
+            <i class="fas fa-link" aria-hidden="true"></i> <span class="copy-label" data-done="Copied!" aria-live="polite">Copy Link</span>
+        </button>
+    </div>
+</section>
+
+
+
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p class="disclaimer"><strong class="warn">Disclaimer:</strong> All information, techniques, and Proof of Concept (PoC) on this website are intended solely for educational and security research purposes. The author is not responsible for any misuse of this information.</p>
+            <p class="copyright">&copy; 2026 Reylucha Biel / Cybersecurity Journey. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>

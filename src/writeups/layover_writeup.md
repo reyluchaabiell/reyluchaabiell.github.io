@@ -137,6 +137,7 @@ ip a
        valid_lft forever preferred_lft forever
 ```
 - We found one internal NAT network (eth0) and two virtual Wi-Fi interfaces, wlan2 and wlan3, both in DOWN state
+
 **🧠 Interpretation:** 
 In an airport (airside) environment, workstations often have a physical/virtual Wi-Fi card to connect to the airport's or an aircraft's operational network. We need to bring it up to see what's out there "in the air."
 

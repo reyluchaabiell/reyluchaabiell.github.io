@@ -164,8 +164,8 @@
 <p><strong>Initial hypothesis:</strong> Since SSH likely needs a different credential or key, RDP is the main way in with the credential we already have — and once inside, there's probably something on this workstation that leads to another network (given the &quot;Layover&quot;/airport theme).</p>
 <p><strong>Why this hypothesis makes sense:</strong> The challenge name and the &quot;contractor in an airside environment&quot; scenario usually come with a workstation connected to an extra operational network beyond the normal office network — so there's likely an additional network interface that needs to be enabled first.</p>
 <h4>Step 1 — RECONNAISSANCE</h4>
-<p><strong>🎯 Goal:</strong> Map out the network layout on the target
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Map out the network layout on the target</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">$ sudo nmap -sCV &lt;TARGET-IP&gt;
 </code></pre>
 <p><strong>📤 Result:</strong></p>
@@ -192,8 +192,8 @@ Two open ports here: SSH 22 and 3389 ms-wbt-server</p>
 <li>Port 3389 RDP makes sense to access since we were given an initial credential, and sure enough, it works.</li>
 </ul>
 <h4>Step 2 — Enumeration on RDP Access</h4>
-<p><strong>🎯 Goal:</strong> Find a vulnerability we can escalate later
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Find a vulnerability we can escalate later</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">$ xfreerdp /v:&lt;TARGET-IP&gt; /u:contractor /p:Contractor2026!
 </code></pre>
 <ul>
@@ -235,8 +235,8 @@ Two open ports here: SSH 22 and 3389 ms-wbt-server</p>
 <p><strong>🧠 Interpretation:</strong>
 In an airport (airside) environment, workstations often have a physical/virtual Wi-Fi card to connect to the airport's or an aircraft's operational network. We need to bring it up to see what's out there &quot;in the air.&quot;</p>
 <h4>Step 3 — Wi-Fi Enumeration &amp; Association</h4>
-<p><strong>🎯 Goal:</strong> Enable the Wi-Fi network to get the context and data we need
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Enable the Wi-Fi network to get the context and data we need</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">ip link set wlan2 up
 </code></pre>
 <pre><code class="language-bash">iw dev wlan2 scan
@@ -264,23 +264,25 @@ In an airport (airside) environment, workstations often have a physical/virtual 
 		 * SSID List
 		 * Operating Mode Notification
 </code></pre>
-<p><img src="./assets/step3.jpg" alt="Screenshot">
-<strong>🧠 Interpretation:</strong>
+<p><img src="./assets/step3.jpg" alt="Screenshot"></p>
+<p><strong>🧠 Interpretation:</strong>
 wlan2 detects the SSID &quot;HTB International WiFi&quot; with a very strong signal (-30 dBm) and OPEN with no Privacy tag (no WPA/WPA2 encryption). This is an Open Network Vulnerability. We connect to this network to get a route to the internal server. After enabling Wi-Fi, we can also see a website open in Chromium on the RDP session, where we find the endpoint http://portal.international.htb/miles/, which might be useful in the next stage!</p>
 <h4>Step 4 — Website Enumeration</h4>
-<p><strong>🎯 Goal:</strong> Find out what we can do on the website, and hopefully find a flaw
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Find out what we can do on the website, and hopefully find a flaw</p>
+<p><strong>⌨️ Action:</strong></p>
 <ul>
 <li>At first, when we access it, we only see a static website with no user input whatsoever for the HTB International Airport Portal</li>
-<li>Tried common credentials on the &quot;miles&quot; login menu, and the result when using admin:admin
-<strong>📤 Result:</strong></li>
-<li>But even with admin access, the result is unsatisfying — no escalation path — so I figured this part of the website is a dead end
-<strong>🧠 Interpretation:</strong>
-The website dead end proves we need to take another route, and we now know the Wi-Fi network has no encryption, which makes things easier if we can capture plaintext credentials flowing through the network!</li>
+<li>Tried common credentials on the &quot;miles&quot; login menu, and the result when using admin:admin</li>
 </ul>
+<p><strong>📤 Result:</strong></p>
+<ul>
+<li>But even with admin access, the result is unsatisfying — no escalation path — so I figured this part of the website is a dead end</li>
+</ul>
+<p><strong>🧠 Interpretation:</strong>
+The website dead end proves we need to take another route, and we now know the Wi-Fi network has no encryption, which makes things easier if we can capture plaintext credentials flowing through the network!</p>
 <h4>Step 5 — Internal Recon &amp; Sniffing</h4>
-<p><strong>🎯 Goal:</strong> Prove that we can capture the credential needed for escalation
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Prove that we can capture the credential needed for escalation</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">$ ip link set wlan3 down
 $ iw dev wlan3 set type monitor
 $ ip link set wlan3 up
@@ -292,14 +294,13 @@ $ tshark -i wlan3 -a duration:120 -Y 'http.request.method==&quot;POST&quot;' -T 
 Capturing on 'wlan3'
 10.13.37.132	http://portal.international.htb/miles/login.php	username,password	jenny,&lt;redacted&gt;
 1 packet captured
-
 </code></pre>
 <p><strong>🧠 Interpretation:</strong> Yep, the result is exactly what we predicted — we can capture a plaintext credential, so we moved on to network sniffing. Since wlan3 is on the same channel as the Access Point, we switched it to Monitor Mode (capturing every packet in the air, not just packets addressed to our own MAC address).
 As a result, we captured a plaintext HTTP POST request from user jenny with password <redacted>. This is a fatal weakness: unencrypted credential transmission (HTTP over Open Wi-Fi).</p>
 <h2>4. Exploitation / Solution</h2>
 <h4>Step 6 — Web Exploitation (Craft CMS Exploitation)</h4>
-<p><strong>🎯 Goal:</strong> Escalate now that we have a new /admin login panel endpoint
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Escalate now that we have a new /admin login panel endpoint</p>
+<p><strong>⌨️ Action:</strong></p>
 <ul>
 <li>Yep, totally by accident, and as is typical in pentesting, we tried something common for enumeration on http://portal.international.htb/, manually enumerating directories, and found the login panel endpoint /admin</li>
 <li>If you enter the credential we have, jenny:<redacted>, we can access the Craft CMS dashboard panel</li>
@@ -612,7 +613,6 @@ Step 5
 [admin_hash] $2y$13$ZdTZwteklJx2.z6sEY35pehuiOsB28y3sGJTNozu.xTpYRe4MCGg2
 
 Trying to cracked is a rabbit hole, so we must find another vulnerable factor, to escalate the craft cms access
-
 </code></pre>
 <blockquote>
 <p>Got shell as www-data after exploitation</p>
@@ -629,8 +629,8 @@ www-data
 At first I thought this Blind SQLi was the way in, and after trying to crack the fully extracted password hash it turned out to be a rabbit hole, not worth it. But I found a new vulnerability factor that leads to RCE, since Craft CMS is built on top of the Yii framework. This version is vulnerable to Deserialization / SSTI via a Gadget Chain in the search feature.
 The PoC I did was using a Python script that crafts the JSON payload with the class yii\behaviors\AttributeTypecastBehavior to execute a bash command and pop a reverse shell.</p>
 <h4>Step 7 — Configuration Dumping, Decryption, and Lateral Movement</h4>
-<p><strong>🎯 Goal:</strong> Enumerate the shell we got and look for the next escalation stage
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Enumerate the shell we got and look for the next escalation stage</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">cat /var/www/portal/.env
 ls /home
 </code></pre>
@@ -736,8 +736,8 @@ aporter@portal:~$ cat user.txt
 <p><strong>🧠 Interpretation:</strong>
 Standard enumeration that reads the .env config file leaks important data like CRAFT_SECURITY_KEY and CRAFT_DB_PASSWORD, which we can use to read the database config from the htbairways_settings table in the Craft CMS database, where there's a data leak in mailRelayPassword. Since we have the key, we can use it to decrypt and produce a password we can use to access SSH.</p>
 <h4>Step 8 — Local Enumeration &amp; Privilege Escalation</h4>
-<p><strong>🎯 Goal:</strong> Find a privesc factor after getting user access, to get root access
-<strong>⌨️ Action:</strong></p>
+<p><strong>🎯 Goal:</strong> Find a privesc factor after getting user access, to get root access</p>
+<p><strong>⌨️ Action:</strong></p>
 <pre><code class="language-bash">aporter@portal:~$ ps aux | grep root
 aporter@portal:~$ ss -tlnp
 aporter@portal:~$ dpkg -l | grep cups

@@ -116,11 +116,11 @@
   else init();
 })();
 
-// === RENDER DIAGRAM MERMAID (OTOMATIS JIKA ADA BLOK MERMAID) ===
+// === RENDER DIAGRAM MERMAID ===
 const mermaidBlocks = document.querySelectorAll('pre code.language-mermaid');
 
 if (mermaidBlocks.length > 0) {
-  import('[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs)')
+  import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
     .then(async ({ default: mermaid }) => {
       mermaidBlocks.forEach((block) => {
         const pre = block.parentElement;

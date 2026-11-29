@@ -369,7 +369,7 @@ s.post(
     json={
         'CRAFT_CSRF_TOKEN': csrf,
         'loginName': 'jenny',
-        'password': 'Fl1ghtDeck2026!'
+        'password': '<redacted>'
     },
     headers={
         'X-CSRF-Token': csrf,

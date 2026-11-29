@@ -116,17 +116,22 @@
   else init();
 })();
 
-// === RENDER DIAGRAM MERMAID ===
+// === RENDER DIAGRAM MERMAID + INTERACTIVE PAN & ZOOM (GITHUB-STYLE) ===
 const mermaidBlocks = document.querySelectorAll('pre code.language-mermaid');
 
 if (mermaidBlocks.length > 0) {
   import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
     .then(async ({ default: mermaid }) => {
+      const sources = [];
+
       mermaidBlocks.forEach((block) => {
         const pre = block.parentElement;
+        const sourceText = block.textContent;
+        sources.push(sourceText);
+
         const container = document.createElement('pre');
         container.className = 'mermaid';
-        container.textContent = block.textContent;
+        container.textContent = sourceText;
         pre.replaceWith(container);
       });
 
@@ -138,6 +143,231 @@ if (mermaidBlocks.length > 0) {
 
       await mermaid.run({
         querySelector: '.mermaid'
+      });
+
+      document.querySelectorAll('pre.mermaid').forEach((mermaidEl, index) => {
+        const svg = mermaidEl.querySelector('svg');
+        if (!svg) return;
+
+        // Bebaskan ukuran SVG agar teks di dalam node tetap tajam & tidak menyusut
+        svg.style.maxWidth = 'none';
+        svg.removeAttribute('height');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-viewer';
+        wrapper.setAttribute('tabindex', '0');
+        wrapper.setAttribute('role', 'region');
+        wrapper.setAttribute('aria-label', 'Interactive Mermaid Diagram');
+
+        const viewport = document.createElement('div');
+        viewport.className = 'mermaid-viewport';
+
+        const stage = document.createElement('div');
+        stage.className = 'mermaid-stage';
+
+        mermaidEl.replaceWith(wrapper);
+        stage.appendChild(svg);
+        viewport.appendChild(stage);
+        wrapper.appendChild(viewport);
+
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+
+        const MIN_SCALE = 0.3;
+        const MAX_SCALE = 4;
+        const PAN_STEP = 70;
+
+        const applyTransform = () => {
+          stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        };
+
+        const resetView = () => {
+          const vpRect = viewport.getBoundingClientRect();
+          const svgRect = svg.getBoundingClientRect();
+          const naturalWidth = svgRect.width / scale || 800;
+          const naturalHeight = svgRect.height / scale || 220;
+
+          scale = 1;
+          panX = naturalWidth <= vpRect.width - 32
+            ? (vpRect.width - naturalWidth) / 2
+            : 20;
+          panY = Math.max(20, (vpRect.height - naturalHeight) / 2);
+          applyTransform();
+        };
+
+        const zoomBy = (delta) => {
+          const vpRect = viewport.getBoundingClientRect();
+          const centerX = vpRect.width / 2;
+          const centerY = vpRect.height / 2;
+          const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, +(scale + delta).toFixed(2)));
+          if (newScale === scale) return;
+
+          const ratio = newScale / scale;
+          panX = centerX - (centerX - panX) * ratio;
+          panY = centerY - (centerY - panY) * ratio;
+          scale = newScale;
+          applyTransform();
+        };
+
+        // Klik tahan & geser kursor (atas, bawah, kiri, kanan)
+        viewport.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          isDragging = true;
+          startX = e.clientX - panX;
+          startY = e.clientY - panY;
+          viewport.classList.add('is-grabbing');
+          viewport.setPointerCapture(e.pointerId);
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          panX = e.clientX - startX;
+          panY = e.clientY - startY;
+          applyTransform();
+        });
+
+        const stopDrag = (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          viewport.classList.remove('is-grabbing');
+          if (e.pointerId && viewport.hasPointerCapture(e.pointerId)) {
+            viewport.releasePointerCapture(e.pointerId);
+          }
+        };
+
+        viewport.addEventListener('pointerup', stopDrag);
+        viewport.addEventListener('pointercancel', stopDrag);
+
+        // Zoom lewat Ctrl+Scroll (atau langsung Scroll saat mode Fullscreen)
+        viewport.addEventListener('wheel', (e) => {
+          if (e.ctrlKey || e.metaKey || wrapper.classList.contains('is-fullscreen')) {
+            e.preventDefault();
+            zoomBy(e.deltaY < 0 ? 0.2 : -0.2);
+          }
+        }, { passive: false });
+
+        const makeBtn = (label, svgPath, onClick) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mermaid-ctrl-btn';
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+
+          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          icon.setAttribute('viewBox', '0 0 24 24');
+          icon.setAttribute('width', '16');
+          icon.setAttribute('height', '16');
+          icon.setAttribute('fill', 'none');
+          icon.setAttribute('stroke', 'currentColor');
+          icon.setAttribute('stroke-width', '2');
+          icon.setAttribute('stroke-linecap', 'round');
+          icon.setAttribute('stroke-linejoin', 'round');
+          icon.setAttribute('aria-hidden', 'true');
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', svgPath);
+          icon.appendChild(path);
+          btn.appendChild(icon);
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onClick(btn);
+          });
+          return btn;
+        };
+
+        // Kontrol Kanan Atas: Fullscreen & Copy Source
+        const topControls = document.createElement('div');
+        topControls.className = 'mermaid-top-controls';
+
+        const fsBtn = makeBtn('Toggle Fullscreen', 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7', () => {
+          wrapper.classList.toggle('is-fullscreen');
+          document.body.classList.toggle('mermaid-modal-open', wrapper.classList.contains('is-fullscreen'));
+          requestAnimationFrame(resetView);
+        });
+
+        const copyBtn = makeBtn('Copy Mermaid Code', 'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1', (btn) => {
+          navigator.clipboard?.writeText(sources[index] || '');
+          btn.classList.add('is-copied');
+          setTimeout(() => btn.classList.remove('is-copied'), 1500);
+        });
+
+        topControls.append(fsBtn, copyBtn);
+
+        // Kontrol Kanan Bawah (D-Pad Arah + Reset + Zoom +/-)
+        const bottomControls = document.createElement('div');
+        bottomControls.className = 'mermaid-bottom-controls';
+
+        const dpad = document.createElement('div');
+        dpad.className = 'mermaid-dpad';
+
+        const upBtn = makeBtn('Pan Up', 'M18 15l-6-6-6 6', () => { panY += PAN_STEP; applyTransform(); });
+        upBtn.classList.add('dpad-up');
+
+        const leftBtn = makeBtn('Pan Left', 'M15 18l-6-6 6-6', () => { panX += PAN_STEP; applyTransform(); });
+        leftBtn.classList.add('dpad-left');
+
+        const resetBtn = makeBtn('Reset View', 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5', resetView);
+        resetBtn.classList.add('dpad-reset');
+
+        const rightBtn = makeBtn('Pan Right', 'M9 18l6-6-6-6', () => { panX -= PAN_STEP; applyTransform(); });
+        rightBtn.classList.add('dpad-right');
+
+        const downBtn = makeBtn('Pan Down', 'M6 9l6 6 6-6', () => { panY -= PAN_STEP; applyTransform(); });
+        downBtn.classList.add('dpad-down');
+
+        dpad.append(upBtn, leftBtn, resetBtn, rightBtn, downBtn);
+
+        const zoomCol = document.createElement('div');
+        zoomCol.className = 'mermaid-zoom-col';
+        const zoomInBtn = makeBtn('Zoom In', 'M12 5v14M5 12h14', () => zoomBy(0.25));
+        const zoomOutBtn = makeBtn('Zoom Out', 'M5 12h14', () => zoomBy(-0.25));
+        zoomCol.append(zoomInBtn, zoomOutBtn);
+
+        bottomControls.append(dpad, zoomCol);
+
+        const hint = document.createElement('span');
+        hint.className = 'mermaid-hint';
+        hint.textContent = 'Drag to pan · Ctrl+Scroll or +/- to zoom';
+
+        wrapper.append(topControls, bottomControls, hint);
+
+        // Kontrol Keyboard (Panah, +/-, dan Esc untuk keluar Fullscreen)
+        wrapper.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && wrapper.classList.contains('is-fullscreen')) {
+            wrapper.classList.remove('is-fullscreen');
+            document.body.classList.remove('mermaid-modal-open');
+            requestAnimationFrame(resetView);
+          } else if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            zoomBy(0.25);
+          } else if (e.key === '-') {
+            e.preventDefault();
+            zoomBy(-0.25);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            panY += PAN_STEP;
+            applyTransform();
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            panY -= PAN_STEP;
+            applyTransform();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            panX += PAN_STEP;
+            applyTransform();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            panX -= PAN_STEP;
+            applyTransform();
+          }
+        });
+
+        requestAnimationFrame(resetView);
       });
     });
 }

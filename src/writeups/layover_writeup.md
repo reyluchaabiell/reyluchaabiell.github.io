@@ -12,7 +12,7 @@ description: "Full walkthrough of HackTheBox Layover (Medium): Open Wi-Fi creden
 | Field | Detail |
 |---|---|
 | **Author** | r3yshellz |
-| **Platform / Difficulty** | HackTheBox Machine — Medium (845 xp) |
+| **Platform / Difficulty** | HackTheBox Machine — Medium (845 xp) — Linux |
 | **Machine Author** | TRX |
 | **Core Techniques** | Open Wi-Fi Sniffing → Craft CMS Yii RCE (`CVE-2026-25498`) → `.env` Decryption → CUPS IPP Arbitrary Write (`CVE-2026-34990`) |
 

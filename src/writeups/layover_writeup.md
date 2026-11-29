@@ -35,7 +35,7 @@ graph LR
     L --> M["CUPS IPP token leak<br/>CVE-2026-34990"]
     M --> N["Arbitrary write to sudoers.d<br/>root.txt 🏁"]
 ```
-### 🧑‍🤝‍🧑 Simple Explaination
+### <svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg> Simple Explanation
 
 Picture an airport with a contractor workstation that's still "connected" to the outside world through an aircraft Wi-Fi network nobody bothered to lock. Anyone eavesdropping can read any password that floats through the air. That stolen password opens the door to the airport site's admin panel, which turns out to have a flaw in its "automatic form-printing machine" — it can be told to run any command, not just display data. Once inside, we find a vault key (an encryption key) just sitting in a config file, which we use to unlock another password that turns out to be an SSH key. At this point the system still looks fine — until we meet the "print shop clerk" (CUPS), who's way too easy to trick into handing a VIP access card to a total stranger, and from there we tell it to write a "magic letter" that makes us the highest-level admin: root.
 

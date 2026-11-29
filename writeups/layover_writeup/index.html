@@ -663,7 +663,7 @@ define(&quot;CRAFT_BASE_PATH&quot;, &quot;/var/www/portal&quot;);
 require &quot;vendor/autoload.php&quot;;
 $app = require &quot;vendor/craftcms/cms/bootstrap/console.php&quot;;
 $blob = &quot;u0E7OgbBeWhhPn1HajsFMDg0ZDJhNzUwZTUyNGMxYjBlZDk0MGFkZWE5MmEyMzc0ZjhmMmM4OGNiNTRiNDAzZTA2YWFjM2U5OWU2YWIzMGUPrGNmIwqUOPL3Y0gahxRF5wvwsBHdA3Pf4+d1XnQ4I3W/cqDF7Pr/58qVfPoNl5w=&quot;;
-echo $app-&gt;getSecurity()-&gt;decryptByKey(base64_decode($blob), &quot;IGckihiFK64_lrSgJJ6QLkiPz-ow13Lr&quot;) . &quot;\n&quot;;
+echo $app-&gt;getSecurity()-&gt;decryptByKey(base64_decode($blob), &quot;&lt;redacted&gt;&quot;) . &quot;\n&quot;;
 '
 </code></pre>
 <ul>
@@ -1045,7 +1045,7 @@ ii  libcups2t64:amd64                 2.4.7-1.2ubuntu7.14                       
 <pre><code class="language-bash">aporter@portal:/tmp$ wc -l exploit.py
 219 exploit.py
 aporter@portal:/tmp$ python3 exploit.py
-[+] Local token: AA4E48ED15C7ACC6FA8DF2C217C31356
+[+] Local token: &lt;redacted&gt;
 [*] step 1: write sudoers fragment
     [sw] queue add 0x0000 / print HTTP 200 0x0000
     [sw] queue add 0x0000 / print HTTP 200 0x0000

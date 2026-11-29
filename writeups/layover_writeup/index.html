@@ -1063,9 +1063,9 @@ In pentesting it's crucial to look for processes running as root and find the re
 <h3>Exploit / Solver Script (full chain summary)</h3>
 <pre><code class="language-text">Short chain from start to finish (see the full script per step above):
 1. RDP contractor:Contractor2026! -&gt; sudo su -&gt; enable wlan2/wlan3
-2. Sniff wlan3 (monitor mode) -&gt; capture jenny:Fl1ghtDeck2026!
+2. Sniff wlan3 (monitor mode) -&gt; capture jenny:&lt;redacted&gt;
 3. Login /admin Craft CMS -&gt; rce.py (Yii Gadget Chain) -&gt; reverse shell www-data
-4. cat .env -&gt; grab CRAFT_SECURITY_KEY -&gt; decryptByKey() -&gt; Skyp0rt_Relay!26
+4. cat .env -&gt; grab CRAFT_SECURITY_KEY -&gt; decryptByKey() -&gt; &lt;redacted&gt;
 5. ssh aporter@target -&gt; user.txt
 6. exploit.py (CUPS IPP token leak) -&gt; write /etc/sudoers.d/aporter-pwn -&gt; sudo -n /bin/bash -p -&gt; root.txt
 </code></pre>

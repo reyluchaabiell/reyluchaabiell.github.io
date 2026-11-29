@@ -73,7 +73,7 @@ As is common in real life pentests, you will start the Layover box with credenti
 **🎯 Goal:** Map out the network layout on the target
 **⌨️ Action:**
 ```bash
-$ sudo nmap -sCV 10.129.247.82
+$ sudo nmap -sCV <TARGET-IP>
 ```
 **📤 Result:**
 ```text

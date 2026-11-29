@@ -473,7 +473,6 @@ body.mermaid-modal-open {
 .mermaid-stage {
     transform-origin: 0 0;
     display: inline-block;
-    will-change: transform;
 }
 
 .mermaid-top-controls {

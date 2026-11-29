@@ -581,21 +581,49 @@ main .content-inner img[title="logo"] {
 }
 
 /* ==========================================================================
-   WRITEUP HEADER ICON
+   WRITEUP HEADER & RIGHT ICON LAYOUT
    ========================================================================== */
-.hero-icon-wrap {
+.writeup-hero {
     display: flex;
-    justify-content: center;
-    margin-bottom: 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
 }
 
-.writeup-header-icon {
-    width: 96px;
-    height: 96px;
+.hero-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.hero-icon-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+main .content-inner .writeup-header-icon {
+    width: 120px;
+    height: 120px;
+    max-width: none;
+    max-height: none;
     object-fit: contain;
-    border-radius: 16px;
-    padding: 8px;
-    background: rgba(13, 17, 23, 0.75);
-    border: 2px solid var(--gold-yellow);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+@media screen and (max-width: 640px) {
+    .writeup-hero {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+    }
+
+    main .content-inner .writeup-header-icon {
+        width: 88px;
+        height: 88px;
+    }
 }

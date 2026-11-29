@@ -1021,7 +1021,7 @@ There are three layers of failure stacked on top of each other in this box:
 **Secure code example (secret storage mitigation):**
 ```bash
 # Before (vulnerable) — the encryption key & encrypted data live on the same server
-CRAFT_SECURITY_KEY=IGckihiFK64_lrSgJJ6QLkiPz-ow13Lr   # in .env, readable if RCE is achieved
+CRAFT_SECURITY_KEY=<redacted>   # in .env, readable if RCE is achieved
 
 # After (safer) — the key is pulled from an external secret manager at runtime
 CRAFT_SECURITY_KEY=$(vault kv get -field=craft_security_key secret/craft-cms)

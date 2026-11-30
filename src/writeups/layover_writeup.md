@@ -121,6 +121,9 @@ ip a
 - The goal is to see what networks this terminal is connected to
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:**
+
+![RDP Interface Initial Access](/img/layover/step2.webp)
+
 ```text
 1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
     link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
@@ -200,6 +203,7 @@ BSS 02:00:00:00:00:00(on wlan2)
 ```text
 Device 'wlan2' successfully activated with '21aeda90-8378-4f04-88f2-142d8d4a21de'.
 ```
+![Website Interface](/img/layover/step3.webp)
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**
 The scan output identifies the SSID `HTB International WiFi` with a strong signal (`-30 dBm`) and no `Privacy` capability flag. That is consistent with an open access point rather than a WPA-protected network. The RDP-session browser also shows `http://portal.international.htb/miles/`. The capture in Step 5 later provides direct evidence that a plaintext HTTP login was observable; the scan alone does not prove that all traffic on the network is readable or that this access point provides a route to every internal host.
@@ -209,13 +213,24 @@ The scan output identifies the SSID `HTB International WiFi` with a strong signa
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:**
 - At first, when we access it, we only see a static website with no user input whatsoever for the HTB International Airport Portal
+
+![Website Interface](/img/layover/step4a.webp)
+- Static panel are show here
+
+![Website Interface](/img/layover/step4b.webp)
 - Tried common credentials on the "miles" login menu, and the result when using admin:admin
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:**
+
+![Website Interface](/img/layover/step4c.webp)
 - The `admin:admin` login was accepted, but the notes record no useful follow-on access or escalation path from this panel.
 
+![Website Interface](/img/layover/step4d.webp)
+- While trying to manually enumerate the directories, I accidentally stumbled upon the admin login panel, but the credentials we used earlier don’t work here, and we don’t have any credentials—maybe there’s another way. 
+
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** 
-The `/miles` panel did not provide a useful next step in the recorded attempt. Separately, the wireless scan suggested that the access point was open. The next step tests whether credentials are actually transmitted in cleartext; that conclusion should be based on packet evidence, not on the open-network status alone.
+The `/miles` panel does not provide any useful guidance on the next steps for this recorded attempt. On the other hand, the wireless scan results indicate that the access point is open. The next step is to test whether credentials are actually being transmitted in plain text, which we might be able to use to log in to the admin panel we encountered `/admin/login`. This conclusion must be based on packet evidence, not just on the fact that the network is open.
+
 
 #### Step 5 — Internal Recon & Sniffing
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:** Prove that we can capture the credential needed for escalation
@@ -248,6 +263,9 @@ The capture contains one HTTP POST request to `/miles/login.php`, with `username
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:**
 - During manual web-path enumeration on `http://portal.international.htb/`, the `/admin` control-panel endpoint was identified.
 - The captured `jenny` credential was accepted by the Craft CMS `/admin` login, providing an authenticated control-panel session.
+
+![Website Interface](/img/layover/step6a.webp)
+![Website Interface](/img/layover/step6b.webp)
 - The control-panel UI identified the application as Craft CMS `5.9.8`. This version falls within the affected range for CVE-2026-31858 (`>= 5.0.0-RC1` and `<= 5.9.8`); the advisory lists `5.9.9` as the patched release.
 ```bash
 $ curl -i -s -b jar.txt -x socks5h://127.0.0.1:9050 \
@@ -1099,3 +1117,4 @@ CRAFT_SECURITY_KEY=$(vault kv get -field=craft_security_key secret/craft-cms)
 5. Ubuntu Security, **CVE-2026-34990**. Ubuntu 24.04 lists `cups` fixed in `2.4.7-1.2ubuntu7.13`; verify the exact OS release and installed daemon package before assigning vulnerability status. https://ubuntu.com/security/CVE-2026-34990 — accessed 2026-11-30.
 6. OWASP, **OWASP Top 10**. Use the relevant categories as a general security reference; the specific findings in this writeup should be mapped to their vendor advisories and observed evidence. https://owasp.org/Top10/ — accessed 2026-11-30.
 7. Related weakness classifications: CWE-89 (SQL Injection), CWE-470 (Use of Externally-Controlled Input to Select Classes or Code / Unsafe Reflection), and CWE-319 (Cleartext Transmission of Sensitive Information). Use CWE-479 only if the final CVE/advisory mapping and root-cause analysis support it.
+8. A big shout-out to the HTB Community for being so helpful when we were backed into a corner and at a loss.

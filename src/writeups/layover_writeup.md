@@ -168,6 +168,10 @@ ip link set wlan2 up
 ```bash
 iw dev wlan2 scan
 ```
+```bash
+nmcli device wifi connect "HTB International WiFi"
+```
+- Activate the wifi from SSID
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:**
 ```text
@@ -192,6 +196,9 @@ BSS 02:00:00:00:00:00(on wlan2)
 		 * Multiple BSSID
 		 * SSID List
 		 * Operating Mode Notification
+```
+```text
+Device 'wlan2' successfully activated with '21aeda90-8378-4f04-88f2-142d8d4a21de'.
 ```
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:**

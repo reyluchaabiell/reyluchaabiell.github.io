@@ -219,6 +219,7 @@ Two open ports here: SSH 22 and 3389 ms-wbt-server</p>
 <li>The goal is to see what networks this terminal is connected to</li>
 </ul>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<p><img src="/img/layover/step2.webp" alt="RDP Interface Initial Access"></p>
 <pre><code class="language-text">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
     link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
     inet 127.0.0.1/8 scope host lo
@@ -318,6 +319,7 @@ The two Wi-Fi interfaces are worth investigating because they may provide connec
 </code></pre>
 <pre><code class="language-text">Device 'wlan2' successfully activated with '21aeda90-8378-4f04-88f2-142d8d4a21de'.
 </code></pre>
+<p><img src="/img/layover/step3.webp" alt="Website Interface"></p>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
 The scan output identifies the SSID <code>HTB International WiFi</code> with a strong signal (<code>-30 dBm</code>) and no <code>Privacy</code> capability flag. That is consistent with an open access point rather than a WPA-protected network. The RDP-session browser also shows <code>http://portal.international.htb/miles/</code>. The capture in Step 5 later provides direct evidence that a plaintext HTTP login was observable; the scan alone does not prove that all traffic on the network is readable or that this access point provides a route to every internal host.</p>
 <h4>Step 4 — Website Enumeration</h4>
@@ -325,14 +327,26 @@ The scan output identifies the SSID <code>HTB International WiFi</code> with a s
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
 <ul>
 <li>At first, when we access it, we only see a static website with no user input whatsoever for the HTB International Airport Portal</li>
+</ul>
+<p><img src="/img/layover/step4a.webp" alt="Website Interface"></p>
+<ul>
+<li>Static panel are show here</li>
+</ul>
+<p><img src="/img/layover/step4b.webp" alt="Website Interface"></p>
+<ul>
 <li>Tried common credentials on the &quot;miles&quot; login menu, and the result when using admin:admin</li>
 </ul>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<p><img src="/img/layover/step4c.webp" alt="Website Interface"></p>
 <ul>
 <li>The <code>admin:admin</code> login was accepted, but the notes record no useful follow-on access or escalation path from this panel.</li>
 </ul>
+<p><img src="/img/layover/step4d.webp" alt="Website Interface"></p>
+<ul>
+<li>While trying to manually enumerate the directories, I accidentally stumbled upon the admin login panel, but the credentials we used earlier don’t work here, and we don’t have any credentials—maybe there’s another way.</li>
+</ul>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
-The <code>/miles</code> panel did not provide a useful next step in the recorded attempt. Separately, the wireless scan suggested that the access point was open. The next step tests whether credentials are actually transmitted in cleartext; that conclusion should be based on packet evidence, not on the open-network status alone.</p>
+The <code>/miles</code> panel does not provide any useful guidance on the next steps for this recorded attempt. On the other hand, the wireless scan results indicate that the access point is open. The next step is to test whether credentials are actually being transmitted in plain text, which we might be able to use to log in to the admin panel we encountered <code>/admin/login</code>. This conclusion must be based on packet evidence, not just on the fact that the network is open.</p>
 <h4>Step 5 — Internal Recon &amp; Sniffing</h4>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Prove that we can capture the credential needed for escalation</p>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
@@ -357,6 +371,10 @@ The capture contains one HTTP POST request to <code>/miles/login.php</code>, wit
 <ul>
 <li>During manual web-path enumeration on <code>http://portal.international.htb/</code>, the <code>/admin</code> control-panel endpoint was identified.</li>
 <li>The captured <code>jenny</code> credential was accepted by the Craft CMS <code>/admin</code> login, providing an authenticated control-panel session.</li>
+</ul>
+<p><img src="/img/layover/step6a.webp" alt="Website Interface">
+<img src="/img/layover/step6b.webp" alt="Website Interface"></p>
+<ul>
 <li>The control-panel UI identified the application as Craft CMS <code>5.9.8</code>. This version falls within the affected range for CVE-2026-31858 (<code>&gt;= 5.0.0-RC1</code> and <code>&lt;= 5.9.8</code>); the advisory lists <code>5.9.9</code> as the patched release.</li>
 </ul>
 <pre><code class="language-bash">$ curl -i -s -b jar.txt -x socks5h://127.0.0.1:9050 \
@@ -1303,6 +1321,7 @@ CRAFT_SECURITY_KEY=$(vault kv get -field=craft_security_key secret/craft-cms)
 <li>Ubuntu Security, <strong>CVE-2026-34990</strong>. Ubuntu 24.04 lists <code>cups</code> fixed in <code>2.4.7-1.2ubuntu7.13</code>; verify the exact OS release and installed daemon package before assigning vulnerability status. https://ubuntu.com/security/CVE-2026-34990 — accessed 2026-11-30.</li>
 <li>OWASP, <strong>OWASP Top 10</strong>. Use the relevant categories as a general security reference; the specific findings in this writeup should be mapped to their vendor advisories and observed evidence. https://owasp.org/Top10/ — accessed 2026-11-30.</li>
 <li>Related weakness classifications: CWE-89 (SQL Injection), CWE-470 (Use of Externally-Controlled Input to Select Classes or Code / Unsafe Reflection), and CWE-319 (Cleartext Transmission of Sensitive Information). Use CWE-479 only if the final CVE/advisory mapping and root-cause analysis support it.</li>
+<li>A big shout-out to the HTB Community for being so helpful when we were backed into a corner and at a loss.</li>
 </ol>
 
 </article>

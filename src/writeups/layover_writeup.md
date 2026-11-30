@@ -265,6 +265,7 @@ The capture contains one HTTP POST request to `/miles/login.php`, with `username
 - The captured `jenny` credential was accepted by the Craft CMS `/admin` login, providing an authenticated control-panel session.
 
 ![Website Interface](/img/layover/step6a.webp)
+
 ![Website Interface](/img/layover/step6b.webp)
 - The control-panel UI identified the application as Craft CMS `5.9.8`. This version falls within the affected range for CVE-2026-31858 (`>= 5.0.0-RC1` and `<= 5.9.8`); the advisory lists `5.9.9` as the patched release.
 ```bash

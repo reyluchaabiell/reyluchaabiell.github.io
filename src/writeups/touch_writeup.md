@@ -830,3 +830,4 @@ icacls "C:\MySQL\lib\plugin" /inheritance:r /grant "BUILTIN\Administrators:(OI)(
 4. MITRE ATT&CK. *T1552.001 — Unsecured Credentials: Credentials In Files*. https://attack.mitre.org/techniques/T1552/001/
 5. MITRE ATT&CK. *T1078 — Valid Accounts*. https://attack.mitre.org/techniques/T1078/
 6. Microsoft Learn. *CREATE FUNCTION (UDF) — MySQL 8.0 Reference Manual*. https://dev.mysql.com/doc/refman/8.0/en/create-function-udf.html
+7. A big shout-out to the HTB Community for being so helpful when we were backed into a corner and at a loss.

@@ -864,9 +864,9 @@ type C:\Temp\root.txt
 <td>Check every file in a directory, not just the first one that looks interesting; a locked file can sit right next to a readable one with the same secret</td>
 </tr>
 <tr>
-<td><code>type &quot;ProgramData\HTB Airways\^Hdb-config.ini</code></td>
-<td>A stray control character from shell history produced an invalid filename error</td>
-<td>Re-read commands before hitting enter, especially when pulling from terminal history under pressure</td>
+<td><code>type ProgramData\HTB Airways\db-config.ini</code></td>
+<td>Incorrectly naming directories with spaces in Windows</td>
+<td>Windows interprets spaces in the command line as a signal to start a new command, using double quotes is the solution for specifying a directory name that contains spaces.</td>
 </tr>
 </tbody>
 </table>

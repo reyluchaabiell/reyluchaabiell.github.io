@@ -321,7 +321,9 @@ listening on [any] 4444 ...
 - Spinning up a listener to catch the callback.
 
 > From the Windows RDP cmd.exe, grab the netcat binary with Windows' built-in certutil tool and fire it off to the listener on the attacker box
+
 ![Fetching nc.exe on the target via certutil](/img/touch/step9.webp)
+
 ![Launching nc.exe to call back to the attacker listener](/img/touch/step10.webp)
 
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:**

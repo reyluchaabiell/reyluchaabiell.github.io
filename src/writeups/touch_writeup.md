@@ -748,7 +748,7 @@ Short chain from start to finish (see the full script per step above):
 |---|---|---|
 | Logging into the `:8443` web portal directly with the initial access info (`Jenny Crawford` / `KS7X2M`) | That info belongs to the kiosk's booking lookup flow, not the DeviceHub login form — wrong credential for the wrong prompt | Not every piece of recon data applies to every login screen; match the credential to the flow it was actually meant for |
 | `type "ProgramData\HTB Airways\db-config.ini"` and `db-sync-replica.ps1` | `Access is denied` — ACLs lock down both files | Check every file in a directory, not just the first one that looks interesting; a locked file can sit right next to a readable one with the same secret |
-| `type "ProgramData\HTB Airways\^Hdb-config.ini` | A stray control character from shell history produced an invalid filename error | Re-read commands before hitting enter, especially when pulling from terminal history under pressure |
+| `type ProgramData\HTB Airways\db-config.ini` | Incorrectly naming directories with spaces in Windows | Windows interprets spaces in the command line as a signal to start a new command, using double quotes is the solution for specifying a directory name that contains spaces. |
 
 ## 6. Root Cause
 

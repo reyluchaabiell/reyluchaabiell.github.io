@@ -1,8 +1,8 @@
 ---
 layout: writeup-layout.njk
 title: "HTB Season 12: Touch — Full Walkthrough"
-icon: "/img/touch/Touch.webp"
-date: 2026-11-28
+icon: "/img/touch/touch.webp"
+date: 2026-11-30
 category: BOOT2ROOT
 tags: ["writeups", "htb", "boot2root", "windows", "api", "udf", "mysql"]
 tldr: "A booking reference reused from the previous machine unlocks a kiosk device dashboard, leaking local credentials that lead to an RDP kiosk breakout, a stabilized reverse shell, and full SYSTEM access through a classic MySQL UDF privilege escalation."

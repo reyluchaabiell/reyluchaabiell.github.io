@@ -389,7 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!articleContent || !tocNav) return;
 
-    // Ambil semua elemen H2 di dalam artikel writeup
     const headings = articleContent.querySelectorAll('h2');
     if (headings.length === 0) {
         tocNav.parentElement.style.display = 'none';
@@ -422,7 +421,6 @@ document.addEventListener('DOMContentLoaded', () => {
         tocLink.appendChild(stripLabel);
         tocNav.appendChild(tocLink);
 
-        // Smooth scroll saat strip diklik
         tocLink.addEventListener('click', (e) => {
             e.preventDefault();
             heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -430,7 +428,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Scroll Spy untuk mendeteksi bab aktif
     const tocLinks = tocNav.querySelectorAll('.toc-strip-item');
     
     const observerOptions = {

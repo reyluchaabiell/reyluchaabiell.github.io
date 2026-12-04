@@ -849,37 +849,37 @@ bash-5.2# cat /root/root.txt
 </thead>
 <tbody>
 <tr>
-<td>🔴 Immediate</td>
+<td>[CRITICAL] Immediate</td>
 <td>Disable or authenticate Actuator's sensitive endpoints in production (<code>management.endpoint.heapdump.enabled=false</code>, or restrict <code>management.endpoints.web.exposure.include</code> to a minimal, authenticated set)</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>🔴 Immediate</td>
+<td>[CRITICAL] Immediate</td>
 <td>Disable external entity resolution in the downstream XML parser (<code>resolve_entities=False</code>, <code>no_network=True</code>, <code>load_dtd=False</code> unless strictly required)</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>🟠 Short-term</td>
+<td>[HIGH] Short-term</td>
 <td>Stop passing secrets as CLI arguments to <code>clickhouse-client</code>; use an environment variable or a config file with restrictive permissions instead</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>🟠 Short-term</td>
+<td>[HIGH] Short-term</td>
 <td>Separate the &quot;formatter&quot; script's location from any path a database engine can write to, and verify its checksum/ownership before <code>aidx-dlq-drainer</code> executes it</td>
 <td>Hardening</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>🟡 Long-term</td>
+<td>[MEDIUM] Long-term</td>
 <td>Scope the ClickHouse <code>default</code> user down from broad <code>GRANT ... WITH GRANT OPTION</code>; remove <code>FILE</code>/<code>SOURCES</code> privileges unless a specific workload genuinely needs them</td>
 <td>Hardening</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>🟡 Long-term</td>
+<td>[MEDIUM] Long-term</td>
 <td>Run <code>aidx-dlq-drainer</code> under a dedicated low-privilege service account (or with <code>CapabilityBoundingSet</code>/<code>ProtectSystem=strict</code> in the unit file) instead of full <code>User=root</code></td>
 <td>Architecture</td>
 <td>Medium</td>

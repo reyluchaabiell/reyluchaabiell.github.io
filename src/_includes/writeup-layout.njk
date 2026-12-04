@@ -6,6 +6,12 @@ bodyClass: writeup-page
 {%- set related = collections.writeups | related(category, page.url) -%}
 
 <header class="writeup-hero">
+    {% if icon %}
+    <div class="hero-icon-wrap">
+        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
+    </div>
+    {% endif %}
+
     <div class="hero-main">
         <div class="hero-meta">
             <span class="category-badge">{{ category }}</span>
@@ -20,12 +26,6 @@ bodyClass: writeup-page
         </ul>
         {% endif %}
     </div>
-
-    {% if icon %}
-    <div class="hero-icon-wrap">
-        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="120" height="120" decoding="async">
-    </div>
-    {% endif %}
 </header>
 
 {% if tldr %}
@@ -35,9 +35,23 @@ bodyClass: writeup-page
 </aside>
 {% endif %}
 
-<article class="writeup-content prose">
-    {{ content | safe }}
-</article>
+<!-- WRAPPER UTAMA DUA KOLOM (KONTEN DI KIRI, STRIP TOC DI KANAN) -->
+<div class="writeup-layout-wrapper">
+    <main class="writeup-main-column">
+        <article class="writeup-content prose">
+            {{ content | safe }}
+        </article>
+    </main>
+
+    <!-- SIDEBAR KANAN: STRIP TABLE OF CONTENTS -->
+    <aside class="toc-sidebar" aria-label="Table of Contents">
+        <div class="toc-wrapper">
+            <nav id="toc-nav" class="toc-nav">
+                <!-- JavaScript akan otomatis mengisi strip ini berdasarkan tag H2 di konten -->
+            </nav>
+        </div>
+    </aside>
+</div>
 
 <section class="share-section" aria-labelledby="share-title">
     <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>

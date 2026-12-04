@@ -759,12 +759,12 @@ Individually, each of these is a known, well-documented class of weakness. Toget
 
 | Priority | Fix | Type | Effort |
 |---|---|---|---|
-| 🔴 Immediate | Disable or authenticate Actuator's sensitive endpoints in production (`management.endpoint.heapdump.enabled=false`, or restrict `management.endpoints.web.exposure.include` to a minimal, authenticated set) | Fix | Low |
-| 🔴 Immediate | Disable external entity resolution in the downstream XML parser (`resolve_entities=False`, `no_network=True`, `load_dtd=False` unless strictly required) | Fix | Low |
-| 🟠 Short-term | Stop passing secrets as CLI arguments to `clickhouse-client`; use an environment variable or a config file with restrictive permissions instead | Fix | Low |
-| 🟠 Short-term | Separate the "formatter" script's location from any path a database engine can write to, and verify its checksum/ownership before `aidx-dlq-drainer` executes it | Hardening | Medium |
-| 🟡 Long-term | Scope the ClickHouse `default` user down from broad `GRANT ... WITH GRANT OPTION`; remove `FILE`/`SOURCES` privileges unless a specific workload genuinely needs them | Hardening | Medium |
-| 🟡 Long-term | Run `aidx-dlq-drainer` under a dedicated low-privilege service account (or with `CapabilityBoundingSet`/`ProtectSystem=strict` in the unit file) instead of full `User=root` | Architecture | Medium |
+| [CRITICAL] Immediate | Disable or authenticate Actuator's sensitive endpoints in production (`management.endpoint.heapdump.enabled=false`, or restrict `management.endpoints.web.exposure.include` to a minimal, authenticated set) | Fix | Low |
+| [CRITICAL] Immediate | Disable external entity resolution in the downstream XML parser (`resolve_entities=False`, `no_network=True`, `load_dtd=False` unless strictly required) | Fix | Low |
+| [HIGH] Short-term | Stop passing secrets as CLI arguments to `clickhouse-client`; use an environment variable or a config file with restrictive permissions instead | Fix | Low |
+| [HIGH] Short-term | Separate the "formatter" script's location from any path a database engine can write to, and verify its checksum/ownership before `aidx-dlq-drainer` executes it | Hardening | Medium |
+| [MEDIUM] Long-term | Scope the ClickHouse `default` user down from broad `GRANT ... WITH GRANT OPTION`; remove `FILE`/`SOURCES` privileges unless a specific workload genuinely needs them | Hardening | Medium |
+| [MEDIUM] Long-term | Run `aidx-dlq-drainer` under a dedicated low-privilege service account (or with `CapabilityBoundingSet`/`ProtectSystem=strict` in the unit file) instead of full `User=root` | Architecture | Medium |
 
 **Secure code example (CLI secret exposure):**
 

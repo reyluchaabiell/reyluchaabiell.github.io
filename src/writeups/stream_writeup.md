@@ -835,3 +835,4 @@ def _plain_parser() -> etree.XMLParser:
 6. CWE-214: Invocation of Process Using Visible Sensitive Information
 7. CWE-732: Incorrect Permission Assignment for Critical Resource
 8. MITRE ATT&CK: T1190 — Exploit Public-Facing Application; T1552 — Unsecured Credentials
+9. A big shout-out to the HTB Community for being so helpful when we were backed into a corner and at a loss.

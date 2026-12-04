@@ -682,3 +682,108 @@ main .content-inner img[title="logo"] {
     margin-right: 0.35rem;
     opacity: 0.9;
 }
+
+/* ==========================================================================
+   RIGHT STICKY STRIP TABLE OF CONTENTS (TOC)
+   ========================================================================== */
+.writeup-layout-wrapper {
+    display: flex;
+    gap: 3rem;
+    position: relative;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.writeup-main-column {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Sidebar Kanan tempat Strip TOC menempel persis di area lingkaran merah */
+.toc-sidebar {
+    flex: 0 0 50px;
+    position: sticky;
+    top: 100px;
+    height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.toc-wrapper {
+    position: absolute;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 10px 0;
+}
+
+.toc-strip-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    text-decoration: none;
+    position: relative;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+/* Garis Strip Default (Pendek) */
+.toc-strip {
+    width: 24px;
+    height: 3px;
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 2px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Label Teks di Sebelah Kiri Strip (Muncul saat Hover) */
+.toc-label {
+    position: absolute;
+    right: 36px;
+    background-color: #161b22;
+    color: #e6edf3;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-family: 'Courier New', Courier, monospace;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    border: 1px solid #30363d;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(10px);
+    transition: all 0.25s ease;
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* Efek Hover */
+.toc-strip-item:hover .toc-label {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.toc-strip-item:hover .toc-strip {
+    width: 38px;
+    background-color: var(--light-blue, #8ACFF8);
+}
+
+/* Status Aktif (Sedang dibaca / Scroll Spy) - Garis sedikit lebih panjang dan menyala warna kuning */
+.toc-strip-item.active .toc-strip {
+    width: 42px;
+    background-color: var(--gold-yellow, #FFD444);
+    box-shadow: 0 0 10px rgba(255, 212, 68, 0.5);
+}
+
+/* Responsif: Sembunyikan strip di layar HP agar tidak mengganggu */
+@media screen and (max-width: 1024px) {
+    .writeup-layout-wrapper {
+        flex-direction: column;
+    }
+    .toc-sidebar {
+        display: none;
+    }
+}

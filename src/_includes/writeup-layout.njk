@@ -6,12 +6,6 @@ bodyClass: writeup-page
 {%- set related = collections.writeups | related(category, page.url) -%}
 
 <header class="writeup-hero">
-    {% if icon %}
-    <div class="hero-icon-wrap">
-        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
-    </div>
-    {% endif %}
-
     <div class="hero-main">
         <div class="hero-meta">
             <span class="category-badge">{{ category }}</span>
@@ -26,6 +20,12 @@ bodyClass: writeup-page
         </ul>
         {% endif %}
     </div>
+
+    {% if icon %}
+    <div class="hero-icon-wrap">
+        <img src="{{ icon | url }}" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
+    </div>
+    {% endif %}
 </header>
 
 {% if tldr %}
@@ -35,7 +35,7 @@ bodyClass: writeup-page
 </aside>
 {% endif %}
 
-<!-- WRAPPER UTAMA DUA KOLOM (KONTEN DI KIRI, STRIP TOC DI KANAN) -->
+<!-- WRAPPER UTAMA: KONTEN DI KIRI, STRIP TOC DI KANAN SESUAI LINGKARAN MERAH -->
 <div class="writeup-layout-wrapper">
     <main class="writeup-main-column">
         <article class="writeup-content prose">
@@ -43,11 +43,11 @@ bodyClass: writeup-page
         </article>
     </main>
 
-    <!-- SIDEBAR KANAN: STRIP TABLE OF CONTENTS -->
+    <!-- SIDEBAR KANAN UNTUK STRIP TOC -->
     <aside class="toc-sidebar" aria-label="Table of Contents">
         <div class="toc-wrapper">
             <nav id="toc-nav" class="toc-nav">
-                <!-- JavaScript akan otomatis mengisi strip ini berdasarkan tag H2 di konten -->
+                <!-- JavaScript akan otomatis men-generate strip berdasarkan tag H2 -->
             </nav>
         </div>
     </aside>

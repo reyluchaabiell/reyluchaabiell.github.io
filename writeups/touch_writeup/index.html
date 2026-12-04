@@ -47,6 +47,12 @@
         <main id="main" tabindex="-1">
             <div class="content-inner">
                 <header class="writeup-hero">
+    
+    <div class="hero-icon-wrap">
+        <img src="/img/touch/touch.webp" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
+    </div>
+    
+
     <div class="hero-main">
         <div class="hero-meta">
             <span class="category-badge">BOOT2ROOT</span>
@@ -71,12 +77,6 @@
         </ul>
         
     </div>
-
-    
-    <div class="hero-icon-wrap">
-        <img src="/img/touch/touch.webp" alt="" class="writeup-header-icon" width="120" height="120" decoding="async">
-    </div>
-    
 </header>
 
 
@@ -86,8 +86,11 @@
 </aside>
 
 
-<article class="writeup-content prose">
-    <table>
+<!-- WRAPPER UTAMA DUA KOLOM (KONTEN DI KIRI, STRIP TOC DI KANAN) -->
+<div class="writeup-layout-wrapper">
+    <main class="writeup-main-column">
+        <article class="writeup-content prose">
+            <table>
 <thead>
 <tr>
 <th>Field</th>
@@ -1019,7 +1022,18 @@ icacls &quot;C:\MySQL\lib\plugin&quot; /inheritance:r /grant &quot;BUILTIN\Admin
 <li>A big shout-out to the HTB Community for being so helpful when we were backed into a corner and at a loss.</li>
 </ol>
 
-</article>
+        </article>
+    </main>
+
+    <!-- SIDEBAR KANAN: STRIP TABLE OF CONTENTS -->
+    <aside class="toc-sidebar" aria-label="Table of Contents">
+        <div class="toc-wrapper">
+            <nav id="toc-nav" class="toc-nav">
+                <!-- JavaScript akan otomatis mengisi strip ini berdasarkan tag H2 di konten -->
+            </nav>
+        </div>
+    </aside>
+</div>
 
 <section class="share-section" aria-labelledby="share-title">
     <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>

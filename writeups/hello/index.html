@@ -47,6 +47,8 @@
         <main id="main" tabindex="-1">
             <div class="content-inner">
                 <header class="writeup-hero">
+    
+
     <div class="hero-main">
         <div class="hero-meta">
             <span class="category-badge">REPORT</span>
@@ -65,14 +67,15 @@
         </ul>
         
     </div>
-
-    
 </header>
 
 
 
-<article class="writeup-content prose">
-    <h2>TL;DR</h2>
+<!-- WRAPPER UTAMA DUA KOLOM (KONTEN DI KIRI, STRIP TOC DI KANAN) -->
+<div class="writeup-layout-wrapper">
+    <main class="writeup-main-column">
+        <article class="writeup-content prose">
+            <h2>TL;DR</h2>
 <p>Writing good reports is one of the fundamental skills for a security analyst. I created this blog as a platform to document every finding, <em>malware</em> analysis, and CTF <em>write-up</em> I’ve completed.</p>
 <h2>1. RECON</h2>
 <p>In the <em>cybersecurity</em> industry, a public portfolio is far more valuable than mere claims of expertise. I identified the need for a <em>blogging</em> platform that is fast, secure (without a <em>database</em>), and easy to manage, much like a code repository.</p>
@@ -84,7 +87,18 @@
 <p>With the launch of this blog, my documentation infrastructure is now in place. An important lesson from this phase is that building something based on the <em>Secure by Design</em> principle (such as choosing a static website over a dynamic CMS) will significantly reduce maintenance time in the future.</p>
 <p><em>Hunt Logic, Not Luck.</em></p>
 
-</article>
+        </article>
+    </main>
+
+    <!-- SIDEBAR KANAN: STRIP TABLE OF CONTENTS -->
+    <aside class="toc-sidebar" aria-label="Table of Contents">
+        <div class="toc-wrapper">
+            <nav id="toc-nav" class="toc-nav">
+                <!-- JavaScript akan otomatis mengisi strip ini berdasarkan tag H2 di konten -->
+            </nav>
+        </div>
+    </aside>
+</div>
 
 <section class="share-section" aria-labelledby="share-title">
     <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>

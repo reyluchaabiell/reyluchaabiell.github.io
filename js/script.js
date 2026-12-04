@@ -380,3 +380,79 @@ if (mermaidBlocks.length > 0) {
       });
     });
 }
+
+
+// === DYNAMIC STICKY STRIP TABLE OF CONTENTS (TOC) ===
+document.addEventListener('DOMContentLoaded', () => {
+    const articleContent = document.querySelector('.writeup-content');
+    const tocNav = document.getElementById('toc-nav');
+
+    if (!articleContent || !tocNav) return;
+
+    // Ambil semua elemen H2 di dalam artikel writeup
+    const headings = articleContent.querySelectorAll('h2');
+    if (headings.length === 0) {
+        tocNav.parentElement.style.display = 'none';
+        return;
+    }
+
+    tocNav.innerHTML = '';
+
+    headings.forEach((heading, index) => {
+        if (!heading.id) {
+            heading.id = `section-${index + 1}`;
+        }
+
+        const headingId = heading.id;
+        const headingText = heading.textContent;
+
+        const tocLink = document.createElement('a');
+        tocLink.href = `#${headingId}`;
+        tocLink.className = 'toc-strip-item';
+        tocLink.setAttribute('aria-label', headingText);
+
+        const stripLine = document.createElement('span');
+        stripLine.className = 'toc-strip';
+
+        const stripLabel = document.createElement('span');
+        stripLabel.className = 'toc-label';
+        stripLabel.textContent = headingText;
+
+        tocLink.appendChild(stripLine);
+        tocLink.appendChild(stripLabel);
+        tocNav.appendChild(tocLink);
+
+        // Smooth scroll saat strip diklik
+        tocLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.pushState(null, '', `#${headingId}`);
+        });
+    });
+
+    // Scroll Spy untuk mendeteksi bab aktif
+    const tocLinks = tocNav.querySelectorAll('.toc-strip-item');
+    
+    const observerOptions = {
+        root: null,
+        rootMargin: '-20% 0px -60% 0px',
+        threshold: 0
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const activeId = entry.target.id;
+                tocLinks.forEach(link => {
+                    if (link.getAttribute('href') === `#${activeId}`) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+            }
+        });
+    }, observerOptions);
+
+    headings.forEach(heading => observer.observe(heading));
+});

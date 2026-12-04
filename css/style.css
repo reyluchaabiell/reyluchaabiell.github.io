@@ -699,7 +699,6 @@ main .content-inner img[title="logo"] {
     min-width: 0;
 }
 
-/* Sidebar Kanan tempat Strip TOC menempel persis di area lingkaran merah */
 .toc-sidebar {
     flex: 0 0 50px;
     position: sticky;
@@ -771,14 +770,14 @@ main .content-inner img[title="logo"] {
     background-color: var(--light-blue, #8ACFF8);
 }
 
-/* Status Aktif (Sedang dibaca / Scroll Spy) - Garis sedikit lebih panjang dan menyala warna kuning */
+/* Status Aktif (Sedang dibaca / Scroll Spy) - Garis lebih panjang & menyala warna kuning */
 .toc-strip-item.active .toc-strip {
     width: 42px;
     background-color: var(--gold-yellow, #FFD444);
     box-shadow: 0 0 10px rgba(255, 212, 68, 0.5);
 }
 
-/* Responsif: Sembunyikan strip di layar HP agar tidak mengganggu */
+/* Responsif: Sembunyikan strip di layar perangkat mobile */
 @media screen and (max-width: 1024px) {
     .writeup-layout-wrapper {
         flex-direction: column;

@@ -17,6 +17,8 @@
     --ok: #3ddc97;
     --danger: #ff7b7b;
     --c: var(--ice);           /* per-component accent, overridden locally */
+    --gold-yellow: var(--amber); /* alias used by mermaid viewer + TOC */
+    --light-blue: var(--ice);    /* alias used by TOC + inline icons */
 
     --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -777,10 +779,21 @@ main .content-inner img[title="logo"] {
     box-shadow: 0 0 10px rgba(255, 212, 68, 0.5);
 }
 
-/* Responsif: Sembunyikan strip di layar perangkat mobile */
+/* Responsif: Sembunyikan strip di layar tablet & mobile.
+   FIX: wrapper memakai align-items:flex-start (untuk desktop row). Saat berubah menjadi
+   column, itu membuat kolom konten "menyusut" mengikuti isi (shrink-to-fit) sehingga
+   mermaid viewer, tabel, dan code block bisa menciut / meluap. Di sini dikembalikan
+   ke stretch + lebar penuh. */
 @media screen and (max-width: 1024px) {
     .writeup-layout-wrapper {
         flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+    .writeup-main-column {
+        flex: 0 1 auto;
+        width: 100%;
+        max-width: 100%;
     }
     .toc-sidebar {
         display: none;

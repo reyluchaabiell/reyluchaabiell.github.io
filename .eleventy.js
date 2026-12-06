@@ -16,19 +16,17 @@ module.exports = function(eleventyConfig) {
     return new Date(date).toISOString().slice(0, 10);
   });
 
-  // Koleksi eksplisit: postingan terbaru selalu di urutan pertama
+  // Explicit collection: newest post first, always.
   eleventyConfig.addCollection("writeups", function(collectionApi) {
     return collectionApi.getFilteredByTag("writeups").sort((a, b) => b.date - a.date);
   });
 
-  // Filter recent (mengambil batas jumlah postingan)
+  // No more .reverse() needed anywhere — the collection is already newest-first.
   eleventyConfig.addFilter("recent", function(posts, limit = 4) {
     return [...(posts || [])].slice(0, limit);
   });
 
-  // Filter related (artikel terkait berdasarkan kategori)
   eleventyConfig.addFilter("related", function(posts, category, currentUrl, limit = 3) {
-    if (!category) return [];
     return [...(posts || [])]
       .filter(p => p.data.category === category && p.url !== currentUrl)
       .slice(0, limit);
@@ -36,5 +34,5 @@ module.exports = function(eleventyConfig) {
 
   return {
     dir: { input: "src", output: "_site" }
-  };
+  }
 };

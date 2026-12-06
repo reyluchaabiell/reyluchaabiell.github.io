@@ -455,24 +455,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  const grid = document.querySelector(".card-grid");
-  const btn = document.getElementById("sort-toggle");
-  if (!grid || !btn) return;
+  const container = document.getElementById("writeups-container");
+  const sortSelect = document.getElementById("sort-select");
+  if (!container || !sortSelect) return;
 
-  let descending = true; // matches the build-time default (newest first)
-
-  btn.addEventListener("click", () => {
-    const cards = Array.from(grid.querySelectorAll(".writeup-card"));
-    descending = !descending;
+  function sortCards(direction) {
+    const cards = Array.from(container.querySelectorAll(".writeup-card"));
 
     cards.sort((a, b) => {
       const da = new Date(a.dataset.date);
       const db = new Date(b.dataset.date);
-      return descending ? db - da : da - db;
+      return direction === "desc" ? db - da : da - db;
     });
 
-    cards.forEach(card => grid.appendChild(card)); // re-insert in new order
-    btn.textContent = descending ? "Sort: Newest first" : "Sort: Oldest first";
-    btn.setAttribute("aria-pressed", String(!descending));
+    // Re-append in sorted order. This MOVES existing nodes rather than
+    // recreating them, so any hidden/visible state your filter or search
+    // logic has already applied to these cards is preserved.
+    cards.forEach(card => container.appendChild(card));
+  }
+
+  sortSelect.addEventListener("change", () => {
+    sortCards(sortSelect.value);
   });
 });

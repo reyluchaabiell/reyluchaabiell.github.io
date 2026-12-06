@@ -20,7 +20,15 @@ permalink: /writeups/
                     <option value="REPORT">REPORT</option>
                 </select>
             </div>
-
+        
+            <div class="filter-group">
+                <label for="sort-select" class="sr-only">Sort by date</label>
+                <select id="sort-select" class="filter-select">
+                    <option value="desc" selected>Newest First</option>
+                    <option value="asc">Oldest First</option>
+                </select>
+            </div>
+        
             <div class="filter-group search-group">
                 <label for="search-input" class="sr-only">Search writeups</label>
                 <input type="search" id="search-input" class="filter-search" placeholder="Search by keywords..." autocomplete="off" spellcheck="false" maxlength="100">
@@ -32,7 +40,7 @@ permalink: /writeups/
 
     <div class="card-grid" id="writeups-container">
       {% for post in collections.writeups %}
-        <article class="card writeup-card" data-category="{{ post.data.category | upcase }}">
+        <article class="card writeup-card" data-category="{{ post.data.category | upcase }}" data-date="{{ post.date | isoDate }}">
             <span class="category-badge">{{ post.data.category }}</span>
             <h3><a class="card-link" href="{{ post.url | url }}">{{ post.data.title }}</a></h3>
             <p class="highlight-text">

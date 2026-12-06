@@ -31,7 +31,7 @@ permalink: /writeups/
     </div>
 
     <div class="card-grid" id="writeups-container">
-      {% for post in collections.writeups | reverse %}
+      {% for post in collections.writeups %}
         <article class="card writeup-card" data-category="{{ post.data.category | upcase }}">
             <span class="category-badge">{{ post.data.category }}</span>
             <h3><a class="card-link" href="{{ post.url | url }}">{{ post.data.title }}</a></h3>

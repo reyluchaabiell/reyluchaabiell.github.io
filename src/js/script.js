@@ -453,3 +453,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     headings.forEach(heading => observer.observe(heading));
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+  const grid = document.querySelector(".card-grid");
+  const btn = document.getElementById("sort-toggle");
+  if (!grid || !btn) return;
+
+  let descending = true; // matches the build-time default (newest first)
+
+  btn.addEventListener("click", () => {
+    const cards = Array.from(grid.querySelectorAll(".writeup-card"));
+    descending = !descending;
+
+    cards.sort((a, b) => {
+      const da = new Date(a.dataset.date);
+      const db = new Date(b.dataset.date);
+      return descending ? db - da : da - db;
+    });
+
+    cards.forEach(card => grid.appendChild(card)); // re-insert in new order
+    btn.textContent = descending ? "Sort: Newest first" : "Sort: Oldest first";
+    btn.setAttribute("aria-pressed", String(!descending));
+  });
+});

@@ -16,23 +16,23 @@ module.exports = function(eleventyConfig) {
     return new Date(date).toISOString().slice(0, 10);
   });
 
-  // Explicit collection: newest post first, always.
-  eleventyConfig.addCollection("writeups", function(collectionApi) {
-    return collectionApi.getFilteredByTag("writeups").sort((a, b) => b.date - a.date);
-  });
-
-  // No more .reverse() needed anywhere — the collection is already newest-first.
+  // TAMBAHKAN FILTER RECENT DI SINI
   eleventyConfig.addFilter("recent", function(posts, limit = 4) {
-    return [...(posts || [])].slice(0, limit);
+    return [...(posts || [])].reverse().slice(0, limit);
   });
 
   eleventyConfig.addFilter("related", function(posts, category, currentUrl, limit = 3) {
+    if (!category) return [];
     return [...(posts || [])]
+      .reverse()
       .filter(p => p.data.category === category && p.url !== currentUrl)
       .slice(0, limit);
   });
 
   return {
-    dir: { input: "src", output: "_site" }
-  }
+    dir: {
+      input: "src",
+      output: "_site"
+    }
+  };
 };

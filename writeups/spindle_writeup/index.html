@@ -440,7 +440,7 @@ EOF
 [ERR] /key/info -&gt; HTTP Error 500: Internal Server Error
 </code></pre>
 <ul>
-<li><code>/proc/1/environ</code> also leaked <code>OPENAI_API_BASE=http://172.17.0.1:4000/v1</code> and <code>OPENAI_API_KEY=sk-fba04132aa321ee4ad92ede1cdbeda54009a90cc3f71c872</code> — a <strong>LiteLLM</strong> gateway running on the Docker bridge gateway, reachable from inside this container.</li>
+<li><code>/proc/1/environ</code> also leaked <code>OPENAI_API_BASE=http://172.17.0.1:4000/v1</code> and <code>OPENAI_API_KEY=&lt;redacted&gt;</code> — a <strong>LiteLLM</strong> gateway running on the Docker bridge gateway, reachable from inside this container.</li>
 </ul>
 <p>Three facts, stitched into one deduction from that output:</p>
 <ol>

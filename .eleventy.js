@@ -23,8 +23,12 @@ module.exports = function(eleventyConfig) {
 
   // No more .reverse() needed anywhere — the collection is already newest-first.
   eleventyConfig.addFilter("recent", function(posts, limit = 4) {
-    return [...(posts || [])].slice(0, limit);
-  });
+    const max = Math.max(0, Math.floor(Number(limit) || 4));
+
+    return [...(posts || [])]
+        .sort((a, b) => b.date - a.date)
+        .slice(0, max);
+});
 
   eleventyConfig.addFilter("related", function(posts, category, currentUrl, limit = 3) {
     return [...(posts || [])]

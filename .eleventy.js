@@ -16,23 +16,25 @@ module.exports = function(eleventyConfig) {
     return new Date(date).toISOString().slice(0, 10);
   });
 
-  // TAMBAHKAN FILTER RECENT DI SINI
-  eleventyConfig.addFilter("recent", function(posts, limit = 4) {
-    return [...(posts || [])].reverse().slice(0, limit);
+  // Koleksi eksplisit: postingan terbaru selalu di urutan pertama
+  eleventyConfig.addCollection("writeups", function(collectionApi) {
+    return collectionApi.getFilteredByTag("writeups").sort((a, b) => b.date - a.date);
   });
 
+  // Filter recent (mengambil batas jumlah postingan)
+  eleventyConfig.addFilter("recent", function(posts, limit = 4) {
+    return [...(posts || [])].slice(0, limit);
+  });
+
+  // Filter related (artikel terkait berdasarkan kategori)
   eleventyConfig.addFilter("related", function(posts, category, currentUrl, limit = 3) {
     if (!category) return [];
     return [...(posts || [])]
-      .reverse()
       .filter(p => p.data.category === category && p.url !== currentUrl)
       .slice(0, limit);
   });
 
   return {
-    dir: {
-      input: "src",
-      output: "_site"
-    }
+    dir: { input: "src", output: "_site" }
   };
 };

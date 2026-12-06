@@ -35,3 +35,8 @@ module.exports = function(eleventyConfig) {
     }
   }
 };
+
+// NEW: the N most recent posts, correctly reversed before slicing
+eleventyConfig.addFilter("recent", function(posts, limit = 4) {
+  return [...(posts || [])].reverse().slice(0, limit);
+});

@@ -454,27 +454,40 @@ document.addEventListener('DOMContentLoaded', () => {
     headings.forEach(heading => observer.observe(heading));
 });
 
+// === WRITEUPS SORTING ===
 document.addEventListener("DOMContentLoaded", () => {
-  const container = document.getElementById("writeups-container");
-  const sortSelect = document.getElementById("sort-select");
-  if (!container || !sortSelect) return;
+    const container = document.getElementById("writeups-container");
+    const sortSelect = document.getElementById("sort-select");
 
-  function sortCards(direction) {
-    const cards = Array.from(container.querySelectorAll(".writeup-card"));
+    if (!container || !sortSelect) return;
 
-    cards.sort((a, b) => {
-      const da = new Date(a.dataset.date);
-      const db = new Date(b.dataset.date);
-      return direction === "desc" ? db - da : da - db;
-    });
+    function sortCards(direction) {
+        const cards = Array.from(
+            container.querySelectorAll(".writeup-card")
+        );
 
-    // Re-append in sorted order. This MOVES existing nodes rather than
-    // recreating them, so any hidden/visible state your filter or search
-    // logic has already applied to these cards is preserved.
-    cards.forEach(card => container.appendChild(card));
-  }
+        cards.sort((a, b) => {
+            const dateA = a.dataset.date || "";
+            const dateB = b.dataset.date || "";
 
-  sortSelect.addEventListener("change", () => {
+            // ISO dates: YYYY-MM-DD can be compared lexicographically.
+            if (!dateA) return 1;
+            if (!dateB) return -1;
+
+            return direction === "asc"
+                ? dateA.localeCompare(dateB)
+                : dateB.localeCompare(dateA);
+        });
+
+        // Move existing DOM elements, preserving filter state.
+        container.replaceChildren(...cards);
+    }
+
+    // Apply the selected sorting immediately.
     sortCards(sortSelect.value);
-  });
+
+    // Re-sort whenever the dropdown changes.
+    sortSelect.addEventListener("change", () => {
+        sortCards(sortSelect.value);
+    });
 });

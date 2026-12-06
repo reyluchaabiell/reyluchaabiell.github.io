@@ -2,7 +2,7 @@
 layout: writeup-layout.njk
 title: "HTB Machine: Spindle — Full Walkthrough"
 icon: "/img/spindle/spindle.webp"
-date: 2026-12-05
+date: 2026-12-06
 category: BOOT2ROOT
 tags: ["writeups", "htb", "boot2root", "linux", "langflow", "container", "escape", "litellm", "loader"]
 tldr: "Langflow 1.10.0 chains two bugs (CVE-2026-9198) into unauthenticated RCE. A leaked LiteLLM master key then lets us escape the container through CVE-2026-42271, and a writable ML-model manifest lets us get a malicious shared library loaded as root for the final privesc."

@@ -28,6 +28,11 @@ module.exports = function(eleventyConfig) {
       .slice(0, limit);
   });
 
+  // NEW: the N most recent posts, correctly reversed before slicing
+  eleventyConfig.addFilter("recent", function(posts, limit = 4) {
+    return [...(posts || [])].reverse().slice(0, limit);
+  });
+
   return {
     dir: {
       input: "src",      // Folder tempat Anda menulis kode & konten
@@ -35,8 +40,3 @@ module.exports = function(eleventyConfig) {
     }
   }
 };
-
-// NEW: the N most recent posts, correctly reversed before slicing
-eleventyConfig.addFilter("recent", function(posts, limit = 4) {
-  return [...(posts || [])].reverse().slice(0, limit);
-});

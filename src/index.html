@@ -11,7 +11,7 @@ title: HOMEPAGE
     <p class="section-desc">These are my recent reports of my writeups</p>
 
     <div class="card-grid">
-      {% for post in collections.writeups reversed limit:4 %}
+      {% for post in collections.writeups | recent: 4 %}
         <article class="card writeup-card" data-category="{{ post.data.category | upcase }}">
             <span class="category-badge">{{ post.data.category }}</span>
             <h3><a class="card-link" href="{{ post.url | url }}">{{ post.data.title }}</a></h3>

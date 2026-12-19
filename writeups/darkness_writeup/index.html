@@ -234,9 +234,9 @@ Full AD DS stack confirmed: Kerberos (88), LDAP (389/3268/636/3269), and a Domai
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
 <blockquote>
 <p>Checked the website interface first
-<img src="./assets/gambar.png" alt="Darkness Security homepage">
-<img src="./assets/gambar.png" alt="Darkness Security homepage, footer detail">
-<img src="./assets/gambar.png" alt="Darkness Security homepage, team section"></p>
+<img src="/img/darkness/step1.webp" alt="Darkness Security homepage">
+<img src="/img/darkness/step2.webp" alt="Darkness Security homepage, footer detail">
+<img src="/img/darkness/step3.webp" alt="Darkness Security homepage, team section"></p>
 </blockquote>
 <ul>
 <li>A static marketing site. Two things stood out: a team member listed as <strong>Lauren Dustiness</strong>, Founder &amp; CEO, and a contact address <code>sales@darkness.htb</code> in the footer. Nothing else looked dynamic, so the next move was directory and subdomain enumeration.</li>
@@ -279,7 +279,7 @@ done
 </code></pre>
 <pre><code class="language-bash">echo '&lt;TARGET-IP&gt; devops-portal' | sudo tee -a /etc/hosts
 </code></pre>
-<p><img src="./assets/gambar.png" alt="devops-portal login page"></p>
+<p><img src="/img/darkness/step4.webp" alt="devops-portal login page"></p>
 <ul>
 <li>The subdomain resolved straight to a <strong>TeamCity</strong> login page — specifically <strong>TeamCity 2026.1.2 (build 222647)</strong>.</li>
 </ul>

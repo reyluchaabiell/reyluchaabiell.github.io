@@ -366,6 +366,8 @@ $ bloodhound-python -u l.dustiness -p '<REDACTED>' -d darkness.htb -dc DC01.dark
 ```
 - Collected the AD graph to look for ACL-based privesc paths.
 
+![BloodHound AD Relation](/img/darkness/step5.webp)
+
 > **Failed Path:** BloodHound showed no outbound ACL edges from `l.dustiness` toward Administrator or Domain Admins — no classic ACL abuse chain available. **Lesson:** a clean BloodHound graph doesn't mean there's no privesc path; it just means it isn't an *ACL* path. AD CS deserves its own dedicated look.
 
 ```bash

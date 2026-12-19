@@ -438,6 +438,7 @@ Reading TeamCity's own config gave up a &quot;scrambled&quot; (not encrypted) VC
 <ul>
 <li>Collected the AD graph to look for ACL-based privesc paths.</li>
 </ul>
+<p><img src="/img/darkness/step5.webp" alt="BloodHound AD Relation"></p>
 <blockquote>
 <p><strong>Failed Path:</strong> BloodHound showed no outbound ACL edges from <code>l.dustiness</code> toward Administrator or Domain Admins — no classic ACL abuse chain available. <strong>Lesson:</strong> a clean BloodHound graph doesn't mean there's no privesc path; it just means it isn't an <em>ACL</em> path. AD CS deserves its own dedicated look.</p>
 </blockquote>

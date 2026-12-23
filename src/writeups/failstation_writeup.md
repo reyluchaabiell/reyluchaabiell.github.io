@@ -600,11 +600,11 @@ rendered = f"#{rank} {display_name} — {score} pts"
 
 ## 8. Key Takeaways
 
-- A "static" website that ships a downloadable client is worth reverse-engineering — hidden virtual hosts, APIs, and custom protocols are often only visible from inside the binary.
-- A deserializer that evaluates embedded Lua, templates, or other logic with OS access is a code-execution primitive, not a parsing detail.
-- Any string column in a database is effectively attacker-controlled the moment there is any path to write it — never feed that kind of value into a template renderer.
-- `hash(secret + data)` is not a signature scheme. Only `hmac.new()` (or an equivalent MAC construction) resists length-extension attacks.
-- A root-owned cron or incron job watching a directory that a lower-privileged group can write to is a privilege escalation path, not a convenience feature.
+- ✅ A "static" website that ships a downloadable client is worth reverse-engineering — hidden virtual hosts, APIs, and custom protocols are often only visible from inside the binary.
+- ✅ A deserializer that evaluates embedded Lua, templates, or other logic with OS access is a code-execution primitive, not a parsing detail.
+- ✅ Any string column in a database is effectively attacker-controlled the moment there is any path to write it — never feed that kind of value into a template renderer.
+- ✅ `hash(secret + data)` is not a signature scheme. Only `hmac.new()` (or an equivalent MAC construction) resists length-extension attacks.
+- ✅ A root-owned cron or incron job watching a directory that a lower-privileged group can write to is a privilege escalation path, not a convenience feature.
 
 ## 9. Short Timeline
 

@@ -681,11 +681,11 @@ rendered = f&quot;#{rank} {display_name} — {score} pts&quot;
 </code></pre>
 <h2>8. Key Takeaways</h2>
 <ul>
-<li>A &quot;static&quot; website that ships a downloadable client is worth reverse-engineering — hidden virtual hosts, APIs, and custom protocols are often only visible from inside the binary.</li>
-<li>A deserializer that evaluates embedded Lua, templates, or other logic with OS access is a code-execution primitive, not a parsing detail.</li>
-<li>Any string column in a database is effectively attacker-controlled the moment there is any path to write it — never feed that kind of value into a template renderer.</li>
-<li><code>hash(secret + data)</code> is not a signature scheme. Only <code>hmac.new()</code> (or an equivalent MAC construction) resists length-extension attacks.</li>
-<li>A root-owned cron or incron job watching a directory that a lower-privileged group can write to is a privilege escalation path, not a convenience feature.</li>
+<li>✅ A &quot;static&quot; website that ships a downloadable client is worth reverse-engineering — hidden virtual hosts, APIs, and custom protocols are often only visible from inside the binary.</li>
+<li>✅ A deserializer that evaluates embedded Lua, templates, or other logic with OS access is a code-execution primitive, not a parsing detail.</li>
+<li>✅ Any string column in a database is effectively attacker-controlled the moment there is any path to write it — never feed that kind of value into a template renderer.</li>
+<li>✅ <code>hash(secret + data)</code> is not a signature scheme. Only <code>hmac.new()</code> (or an equivalent MAC construction) resists length-extension attacks.</li>
+<li>✅ A root-owned cron or incron job watching a directory that a lower-privileged group can write to is a privilege escalation path, not a convenience feature.</li>
 </ul>
 <h2>9. Short Timeline</h2>
 <p><em>Note: exact timestamps were not captured for every step during testing; the stages below reflect the logical order of operations rather than wall-clock time.</em></p>

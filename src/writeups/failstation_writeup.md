@@ -42,8 +42,7 @@ Think of this box as a chain of three doors, and every door was left unlocked in
 ## 1. Challenge Description
 
 **Machine Information**
-FailStation is an HTB machine with a medium Linux skill level, focusing on website exploitation
-
+FailStation is an HTB machine with a medium Linux skill level, focusing on binary reversing and website exploitation
 **Initial access info:**
 
 | Component | Detail |
@@ -100,10 +99,10 @@ Nmap done: 1 IP address (1 host up) scanned in 10.23 seconds
 **<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:**
 
 > Checking the site itself
-![WEB INTERFACE1](./assets/gambar.png)
-![WEB INTERFACE2](./assets/gambar.png)
-![WEB INTERFACE3](./assets/gambar.png)
-![WEB INTERFACE4](./assets/gambar.png)
+![WEB INTERFACE1](/img/failstation/step1.webp)
+![WEB INTERFACE2](/img/failstation/step2.webp)
+![WEB INTERFACE3](/img/failstation/step3.webp)
+![WEB INTERFACE4](/img/failstation/step4.webp)
 
 
 The site is a fully static-looking storefront with a heavy game-store parody theme — fake titles like "Astro Bricked" and "Grand Theft Autoupdate VI" fill out a catalog page. It also exposes a sign-up/sign-in form, which is worth testing directly since it is the only interactive part of the page.

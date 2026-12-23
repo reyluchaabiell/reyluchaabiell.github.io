@@ -629,37 +629,37 @@ uid=987(fs-leaderboard) gid=986(fs-leaderboard) groups=986(fs-leaderboard),987(f
 </thead>
 <tbody>
 <tr>
-<td>Immediate</td>
+<td>[CRITICAL]Immediate</td>
 <td>Run save &quot;logic&quot; in a restricted Lua sandbox with no <code>os</code>/<code>io</code> access, or drop server-side Lua execution for saves entirely</td>
 <td>Fix</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>Immediate</td>
+<td>[CRITICAL]Immediate</td>
 <td>Never render a stored string through a template engine; use plain string formatting for <code>display_name</code> and anything else from the database</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>Immediate</td>
+<td>[CRITICAL]Immediate</td>
 <td>Replace the manifest's <code>sha512(key + manifest)</code> signature with real HMAC — exactly like the firmware signature already does</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>Short-term</td>
+<td>[HIGH]Short-term</td>
 <td>Reject manifests containing more than one JSON object instead of parsing the last <code>{</code> found in the file</td>
 <td>Hardening</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>Short-term</td>
+<td>[HIGH]Short-term</td>
 <td>Run <code>fw-verify</code> with reduced privileges, and restrict which groups can write into incron-watched directories</td>
 <td>Hardening</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>Long-term</td>
+<td>[MEDIUM]Long-term</td>
 <td>Move database credentials out of plaintext process environment variables and into a secrets manager</td>
 <td>Architecture</td>
 <td>Medium</td>

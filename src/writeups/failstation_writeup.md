@@ -573,12 +573,12 @@ No single bug here is catastrophic by itself, but each one hands the attacker ex
 
 | Priority | Fix | Type | Effort |
 |---|---|---|---|
-| Immediate | Run save "logic" in a restricted Lua sandbox with no `os`/`io` access, or drop server-side Lua execution for saves entirely | Fix | Medium |
-| Immediate | Never render a stored string through a template engine; use plain string formatting for `display_name` and anything else from the database | Fix | Low |
-| Immediate | Replace the manifest's `sha512(key + manifest)` signature with real HMAC — exactly like the firmware signature already does | Fix | Low |
-| Short-term | Reject manifests containing more than one JSON object instead of parsing the last `{` found in the file | Hardening | Low |
-| Short-term | Run `fw-verify` with reduced privileges, and restrict which groups can write into incron-watched directories | Hardening | Medium |
-| Long-term | Move database credentials out of plaintext process environment variables and into a secrets manager | Architecture | Medium |
+| [CRITICAL]Immediate | Run save "logic" in a restricted Lua sandbox with no `os`/`io` access, or drop server-side Lua execution for saves entirely | Fix | Medium |
+| [CRITICAL]Immediate | Never render a stored string through a template engine; use plain string formatting for `display_name` and anything else from the database | Fix | Low |
+| [CRITICAL]Immediate | Replace the manifest's `sha512(key + manifest)` signature with real HMAC — exactly like the firmware signature already does | Fix | Low |
+| [HIGH]Short-term | Reject manifests containing more than one JSON object instead of parsing the last `{` found in the file | Hardening | Low |
+| [HIGH]Short-term | Run `fw-verify` with reduced privileges, and restrict which groups can write into incron-watched directories | Hardening | Medium |
+| [MEDIUM]Long-term | Move database credentials out of plaintext process environment variables and into a secrets manager | Architecture | Medium |
 
 **Secure code examples:**
 

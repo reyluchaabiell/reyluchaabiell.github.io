@@ -148,7 +148,7 @@ FailStation is an HTB machine with a medium Linux skill level, focusing on binar
 <tbody>
 <tr>
 <td>Target</td>
-<td><code>10.129.69.60</code> (FailStation, HTB)</td>
+<td><code>10.129.69.60</code>, <code>10.129.69.113</code> The IP target changes in line with the review process and the reset of the HTB machine. (FailStation, HTB)</td>
 </tr>
 <tr>
 <td>Initial Information</td>
@@ -190,7 +190,7 @@ Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
 Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
 Nmap done: 1 IP address (1 host up) scanned in 10.23 seconds
 </code></pre>
-<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong> Only two ports are open: SSH (22) and HTTP (80). With no credentials for SSH, the web application on port 80 is the only entry point worth pursuing. Whatever gets us a foothold is going to come out of that web service.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong> Only two ports are open: SSH (22) and HTTP (80). With no credentials for SSH, the web application on port 80 is the only entry point worth pursuing. Whatever gets us a foothold is going to come out of that web service. Previously, I performed a quick full scan of 65,535 open ports, and the results still showed 2 open ports. So, we’ll proceed with an in-depth scan of those 2 ports.</p>
 <h4>Step 2 — Web Enumeration</h4>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find an actual attack surface on the web application, not just a page to look at.</p>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>

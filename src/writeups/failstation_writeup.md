@@ -47,7 +47,7 @@ FailStation is an HTB machine with a medium Linux skill level, focusing on binar
 
 | Component | Detail |
 |---|---|
-| Target | `10.129.69.60` (FailStation, HTB) |
+| Target | `10.129.69.60`, `10.129.69.113` The IP target changes in line with the review process and the reset of the HTB machine. (FailStation, HTB) |
 | Initial Information | `<empty>` |
 | Note | No challenge files were provided — just the credentials above, typical of a real-world pentest simulation |
 
@@ -90,7 +90,7 @@ Service detection performed. Please report any incorrect results at https://nmap
 Nmap done: 1 IP address (1 host up) scanned in 10.23 seconds
 ```
 
-**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** Only two ports are open: SSH (22) and HTTP (80). With no credentials for SSH, the web application on port 80 is the only entry point worth pursuing. Whatever gets us a foothold is going to come out of that web service.
+**<svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:** Only two ports are open: SSH (22) and HTTP (80). With no credentials for SSH, the web application on port 80 is the only entry point worth pursuing. Whatever gets us a foothold is going to come out of that web service. Previously, I performed a quick full scan of 65,535 open ports, and the results still showed 2 open ports. So, we’ll proceed with an in-depth scan of those 2 ports.
 
 #### Step 2 — Web Enumeration
 

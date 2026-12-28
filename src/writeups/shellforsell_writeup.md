@@ -482,7 +482,7 @@ The Answer Is: `root, kali`
 10. 09:33:47  Main root session ends
 ```
 
-## 5. Failed Attempts & Lessons Learned
+## 4. Failed Attempts & Lessons Learned
 
 | Attempt | Why it failed | Lesson |
 |---|---|---|
@@ -490,13 +490,13 @@ The Answer Is: `root, kali`
 | Searching many files for the spoofed timestamp | Too broad, lots of time wasted | Follow the exploit's path: it touches the database, so check `debug.log` |
 
 
-## 6. Root Cause
+## 5. Root Cause
 
 - **Vulnerable WordPress Core:** the wp2shell chain worked two weeks after the fix was released, so the site had not been patched.
 - **Password reuse:** the same password worked for the blog and the system login, so one leak became a whole-server problem.
 - **Root could log in over SSH with a password:** that turned the reused password into instant full control.
 
-## 7. How to Prevent It (Defense Perspective)
+## 6. How to Prevent It (Defense Perspective)
 
 ### Remediation Recommendations
 
@@ -509,7 +509,7 @@ The Answer Is: `root, kali`
 | [MEDIUM]Long-Term | Rate-limit `wp-login.php` and alert on new plugins or admin users | Detection | Medium |
 
 
-## 8. Key Takeaways
+## 7. Key Takeaways
 
 - ✅ A custom User-Agent like `wp2shell` is a great clue, but attackers can change it.
 - ✅ A missing web shell folder doesn't mean the server is clean. The logs remember.
@@ -517,7 +517,7 @@ The Answer Is: `root, kali`
 - ✅ One reused password can turn a website hack into a full server takeover.
 
 
-## 9. Short Timeline
+## 8. Short Timeline
 
 
 

@@ -30,7 +30,7 @@ graph LR
 
 ### <svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg> Simple Explanation
 
-Picture an office front desk that accepts a whole stack of request forms at once. Normally each form gets checked against its own rules. But if one form is deliberately broken, the clerk loses count, and the next forms get checked with the *wrong* rules. That's the route confusion. The attacker slips a sneaky question into one of those forms (SQL injection), ends up with an admin badge, and walks right in. Then they discover the same key also opens the server room (password reuse). Oops. 🙃
+Picture an office front desk that accepts a whole stack of request forms at once. Normally each form gets checked against its own rules. But if one form is deliberately broken, the clerk loses count, and the next forms get checked with the *wrong* rules. That's the route confusion. The attacker slips a sneaky question into one of those forms (SQL injection), ends up with an admin badge, and walks right in. Then they discover the same key also opens the server room (password reuse). Oops.
 
 ---
 
@@ -320,7 +320,7 @@ $ grep '192.168.72.131' 'investigation/[root]/var/log/auth.log'
 
 The Answer Is: `2026-07-31 09:23:10`
 
-And just like that, the attacker is root. Game over, server! 💀
+And just like that, the attacker is root. Game over, server!
 
 #### Step 10 — Task 9 What is the full path of the file that the attacker added for persistence?
 
@@ -502,19 +502,19 @@ The Answer Is: `root, kali`
 
 | Priority | Fix | Type | Effort |
 |---|---|---|---|
-| [CRITICAL] | Isolate and rebuild the server from a clean source; remove the unknown SSH key and any `wp2_` users | Incident response | High |
-| [CRITICAL] | Update WordPress to 6.9.5, 7.0.2, or newer | Fix | Low |
-| [CRITICAL] | Change all root, WordPress, and database passwords, each one unique | Fix | Medium |
-| [HIGH] | Disable SSH password login for root (`PermitRootLogin no`) | Hardening | Low |
-| [MEDIUM] | Rate-limit `wp-login.php` and alert on new plugins or admin users | Detection | Medium |
+| [CRITICAL]Immediate | Isolate and rebuild the server from a clean source; remove the unknown SSH key and any `wp2_` users | Incident response | High |
+| [CRITICAL]Immediate | Update WordPress to 6.9.5, 7.0.2, or newer | Fix | Low |
+| [CRITICAL]Immediate | Change all root, WordPress, and database passwords, each one unique | Fix | Medium |
+| [HIGH]Short-Term | Disable SSH password login for root (`PermitRootLogin no`) | Hardening | Low |
+| [MEDIUM]Long-Term | Rate-limit `wp-login.php` and alert on new plugins or admin users | Detection | Medium |
 
 
 ## 8. Key Takeaways
 
-- ✓ A custom User-Agent like `wp2shell` is a great clue, but attackers can change it.
-- ✓ A missing web shell folder doesn't mean the server is clean. The logs remember.
-- ✓ Read all four bodyfile timestamps, because each tells a different story.
-- ✓ One reused password can turn a website hack into a full server takeover.
+- ✅ A custom User-Agent like `wp2shell` is a great clue, but attackers can change it.
+- ✅ A missing web shell folder doesn't mean the server is clean. The logs remember.
+- ✅ Read all four bodyfile timestamps, because each tells a different story.
+- ✅ One reused password can turn a website hack into a full server takeover.
 
 
 ## 9. Short Timeline

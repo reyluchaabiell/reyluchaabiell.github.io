@@ -6,6 +6,7 @@ date: 2026-12-28
 category: FORENSICS
 tags: ["writeups", "htb", "forensics", "wordpress", "linux" ]
 tldr: "Unpatched WordPress + one reused password = wp2shell RCE, root over SSH, and every database dumped."
+description: "An in-depth analysis demonstration to identify vulnerabilities in wp2shell involving UAC files, for the purpose of investigation and uncovering the truth regarding the exploitation process"
 ---
 
 | Field | Detail |

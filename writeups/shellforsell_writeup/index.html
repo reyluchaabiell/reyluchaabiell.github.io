@@ -122,7 +122,7 @@
     E --&gt; G[&quot;SSH Key&lt;br/&gt;Persistence&quot;]
 </code></pre>
 <h3><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg> Simple Explanation</h3>
-<p>Picture an office front desk that accepts a whole stack of request forms at once. Normally each form gets checked against its own rules. But if one form is deliberately broken, the clerk loses count, and the next forms get checked with the <em>wrong</em> rules. That's the route confusion. The attacker slips a sneaky question into one of those forms (SQL injection), ends up with an admin badge, and walks right in. Then they discover the same key also opens the server room (password reuse). Oops. 🙃</p>
+<p>Picture an office front desk that accepts a whole stack of request forms at once. Normally each form gets checked against its own rules. But if one form is deliberately broken, the clerk loses count, and the next forms get checked with the <em>wrong</em> rules. That's the route confusion. The attacker slips a sneaky question into one of those forms (SQL injection), ends up with an admin badge, and walks right in. Then they discover the same key also opens the server room (password reuse). Oops.</p>
 <hr>
 <h2>1. Challenge Description</h2>
 <p><strong>Sherlock Scenario</strong>
@@ -351,7 +351,7 @@ The web shell receives <code>c=id</code> (&quot;who am I?&quot;) and answers <co
 <li>That session (<code>sshd[2130]</code>, port <code>50428</code>) stays open until 09:33:47. The others are short visits, and the <code>[preauth]</code> lines never logged in.</li>
 </ul>
 <p>The Answer Is: <code>2026-07-31 09:23:10</code></p>
-<p>And just like that, the attacker is root. Game over, server! 💀</p>
+<p>And just like that, the attacker is root. Game over, server!</p>
 <h4>Step 10 — Task 9 What is the full path of the file that the attacker added for persistence?</h4>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find how the attacker planned to come back.</p>
 <p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
@@ -527,31 +527,31 @@ SSH keys usually carry a <code>user@hostname</code> comment from the machine tha
 </thead>
 <tbody>
 <tr>
-<td>[CRITICAL]</td>
+<td>[CRITICAL]Immediate</td>
 <td>Isolate and rebuild the server from a clean source; remove the unknown SSH key and any <code>wp2_</code> users</td>
 <td>Incident response</td>
 <td>High</td>
 </tr>
 <tr>
-<td>[CRITICAL]</td>
+<td>[CRITICAL]Immediate</td>
 <td>Update WordPress to 6.9.5, 7.0.2, or newer</td>
 <td>Fix</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>[CRITICAL]</td>
+<td>[CRITICAL]Immediate</td>
 <td>Change all root, WordPress, and database passwords, each one unique</td>
 <td>Fix</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>[HIGH]</td>
+<td>[HIGH]Short-Term</td>
 <td>Disable SSH password login for root (<code>PermitRootLogin no</code>)</td>
 <td>Hardening</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>[MEDIUM]</td>
+<td>[MEDIUM]Long-Term</td>
 <td>Rate-limit <code>wp-login.php</code> and alert on new plugins or admin users</td>
 <td>Detection</td>
 <td>Medium</td>
@@ -560,10 +560,10 @@ SSH keys usually carry a <code>user@hostname</code> comment from the machine tha
 </table>
 <h2>8. Key Takeaways</h2>
 <ul>
-<li>✓ A custom User-Agent like <code>wp2shell</code> is a great clue, but attackers can change it.</li>
-<li>✓ A missing web shell folder doesn't mean the server is clean. The logs remember.</li>
-<li>✓ Read all four bodyfile timestamps, because each tells a different story.</li>
-<li>✓ One reused password can turn a website hack into a full server takeover.</li>
+<li>✅ A custom User-Agent like <code>wp2shell</code> is a great clue, but attackers can change it.</li>
+<li>✅ A missing web shell folder doesn't mean the server is clean. The logs remember.</li>
+<li>✅ Read all four bodyfile timestamps, because each tells a different story.</li>
+<li>✅ One reused password can turn a website hack into a full server takeover.</li>
 </ul>
 <h2>9. Short Timeline</h2>
 <table>

@@ -486,7 +486,7 @@ SSH keys usually carry a <code>user@hostname</code> comment from the machine tha
 9.  09:32:07  authorized_keys modified (persistence)
 10. 09:33:47  Main root session ends
 </code></pre>
-<h2>5. Failed Attempts &amp; Lessons Learned</h2>
+<h2>4. Failed Attempts &amp; Lessons Learned</h2>
 <table>
 <thead>
 <tr>
@@ -508,13 +508,13 @@ SSH keys usually carry a <code>user@hostname</code> comment from the machine tha
 </tr>
 </tbody>
 </table>
-<h2>6. Root Cause</h2>
+<h2>5. Root Cause</h2>
 <ul>
 <li><strong>Vulnerable WordPress Core:</strong> the wp2shell chain worked two weeks after the fix was released, so the site had not been patched.</li>
 <li><strong>Password reuse:</strong> the same password worked for the blog and the system login, so one leak became a whole-server problem.</li>
 <li><strong>Root could log in over SSH with a password:</strong> that turned the reused password into instant full control.</li>
 </ul>
-<h2>7. How to Prevent It (Defense Perspective)</h2>
+<h2>6. How to Prevent It (Defense Perspective)</h2>
 <h3>Remediation Recommendations</h3>
 <table>
 <thead>
@@ -558,14 +558,14 @@ SSH keys usually carry a <code>user@hostname</code> comment from the machine tha
 </tr>
 </tbody>
 </table>
-<h2>8. Key Takeaways</h2>
+<h2>7. Key Takeaways</h2>
 <ul>
 <li>✅ A custom User-Agent like <code>wp2shell</code> is a great clue, but attackers can change it.</li>
 <li>✅ A missing web shell folder doesn't mean the server is clean. The logs remember.</li>
 <li>✅ Read all four bodyfile timestamps, because each tells a different story.</li>
 <li>✅ One reused password can turn a website hack into a full server takeover.</li>
 </ul>
-<h2>9. Short Timeline</h2>
+<h2>8. Short Timeline</h2>
 <table>
 <thead>
 <tr>

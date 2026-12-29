@@ -13,11 +13,11 @@ description: "An in-depth analysis demonstration to identify vulnerabilities in 
 |---|---|
 | **Author** | r3yshellz |
 | **Platform / Difficulty** | HackTheBox Sherlocks — Easy (591 xp) — DFIR |
-| **Machine Author** | cyberjunkie |
+| **Sherlocks Author** | cyberjunkie |
 | **Core Techniques** | Log analysis, UAC triage, wp2shell (CVE-2026-63030 + CVE-2026-60137), web shell, password reuse, SSH key persistence |
 
 
-### Attack Chain Overview
+### Investigation Chain Overview
 
 ```mermaid
 graph LR

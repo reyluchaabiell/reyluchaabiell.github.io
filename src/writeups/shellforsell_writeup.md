@@ -44,7 +44,7 @@ A recently deployed internal server is believed to have been compromised. The se
 
 | Component | Detail |
 |---|---|
-| Target | Attachment File `ShellForSell.zip` (ShellForSell, HTB) |
+| Target | Attachment File `ShellForSell.zip` 386 MB (ShellForSell, HTB) |
 | Initial Information | Password for attachment `hacktheblue` |
 | Note | This is an HTB Sherlock: we investigate artifacts collected by UAC (Unix-like Artifacts Collector) |
 

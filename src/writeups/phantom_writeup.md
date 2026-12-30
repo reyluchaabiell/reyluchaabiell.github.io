@@ -6,7 +6,7 @@ date: 2026-12-30
 category: FORENSICS
 tags: ["writeups", "htb", "forensics", "linux", "dump", "vol3", "kernel", "rootkit" ]
 tldr: "A RAM dump from an Ubuntu 24.04 server reveals the hidden singularity kernel rootkit: 82 ftrace hooks, one tracepoint hook, and three bash reverse shells to 192.168.200.164:8081."
-description: "Linux memory forensics with Volatility 3 on HTB Sherlock Phantom, from finding a hidden kernel module to mapping its hooks, C2 connections, and privilege escalation clue."
+description: "Linux memory forensics with Volatility 3 on Phantom, from finding a hidden kernel module to mapping its hooks, C2 connections, and privilege escalation clue."
 ---
 
 | Field | Detail |

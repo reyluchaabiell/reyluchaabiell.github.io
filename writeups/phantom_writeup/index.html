@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b1114">
+    <meta name="description" content="Linux memory forensics with Volatility 3 on HTB Sherlock Phantom, from finding a hidden kernel module to mapping its hooks, C2 connections, and privilege escalation clue.">
+    <!-- CSP via meta (GitHub Pages cannot send headers). No inline scripts/styles are used anywhere. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: https://www.hackthebox.com; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="google-site-verification" content="5OyKw1aUQ8X818R7vzp-ykhVG2Vx1iujYxZjFb8giOY" />
+    <title>HTB Sherlocks: Phantom — Full Walkthrough - r3yshellz BLOG</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon.png">
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Icon font only (decorative icons are aria-hidden) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="/js/script.js" defer></script>
+</head>
+<body class="writeup-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- SITE HEADER: sticky bar on mobile, fixed sidebar on desktop -->
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="r3yshellz - go to homepage">
+            <img src="/img/profile.png" alt="" class="profile-pic" width="1024" height="1024" decoding="async">
+            <span class="brand-text">
+                <span class="nickname">r3yshellz</span>
+                <span class="motto">"Hunt Logic, Not Luck"</span>
+            </span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary">
+            <a href="/" class="nav-link"><i class="fa-solid fa-house" aria-hidden="true"></i> <span>HOMEPAGE</span></a>
+            <a href="/writeups" class="nav-link" aria-current="page"><i class="fas fa-folder-open" aria-hidden="true"></i> <span>WRITEUPS</span></a>
+            <a href="/profile" class="nav-link"><i class="fas fa-user-shield" aria-hidden="true"></i> <span>PROFILE</span></a>
+        </nav>
+
+        <nav class="social-icons" aria-label="Social links">
+            <a href="https://github.com/reyluchaabiell" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in new tab)"><i class="fab fa-github" aria-hidden="true"></i></a>
+            <a href="https://www.linkedin.com/in/reylucha-biel/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in new tab)"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
+            <a href="https://www.instagram.com/reylucha_biel/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (opens in new tab)"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+            <a href="mailto:biellreyluchaa@gmail.com" aria-label="Send email"><i class="fas fa-envelope" aria-hidden="true"></i></a>
+        </nav>
+    </header>
+
+    <div class="page">
+        <main id="main" tabindex="-1">
+            <div class="content-inner">
+                <header class="writeup-hero">
+    <div class="hero-main">
+        <div class="hero-meta">
+            <span class="category-badge">FORENSICS</span>
+            <span class="date-text"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <time datetime="2026-12-30">30 Des 2026</time></span>
+        </div>
+        <h1 class="hero-title glitch">HTB Sherlocks: Phantom — Full Walkthrough</h1>
+        
+        <ul class="tag-list" aria-label="Tags">
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> htb</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> forensics</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> linux</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> dump</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> vol3</li>
+            
+            <li class="tag-badge"><i class="fas fa-hashtag" aria-hidden="true"></i> kernel</li>
+            
+        </ul>
+        
+    </div>
+
+    
+    <div class="hero-icon-wrap">
+        <img src="/img/phantom/phantom.webp" alt="" class="writeup-header-icon" width="60" height="60" decoding="async">
+    </div>
+    
+</header>
+
+
+<aside class="tldr-box" aria-labelledby="tldr-title">
+    <h2 id="tldr-title"><i class="fas fa-bolt" aria-hidden="true"></i> TL;DR (Executive Summary)</h2>
+    <p>A RAM dump from an Ubuntu 24.04 server reveals the hidden singularity kernel rootkit: 82 ftrace hooks, one tracepoint hook, and three bash reverse shells to 192.168.200.164:8081.</p>
+</aside>
+
+
+<!-- WRAPPER UTAMA: KONTEN DI KIRI, STRIP TOC DI KANAN SESUAI LINGKARAN MERAH -->
+<div class="writeup-layout-wrapper">
+    <main class="writeup-main-column">
+        <article class="writeup-content prose">
+            <table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Author</strong></td>
+<td>r3yshellz</td>
+</tr>
+<tr>
+<td><strong>Platform / Difficulty</strong></td>
+<td>HackTheBox Sherlocks — Easy (591 xp) — DFIR</td>
+</tr>
+<tr>
+<td><strong>Sherlocks Author</strong></td>
+<td>mtzsec</td>
+</tr>
+<tr>
+<td><strong>Core Techniques</strong></td>
+<td>Linux memory forensics, Volatility 3, hidden LKM detection, ftrace and tracepoint hook analysis, reverse shell hunting</td>
+</tr>
+</tbody>
+</table>
+<h3>Victim Compromise Chain Overview</h3>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Initial access
+    not visible in this evidence&quot;] -.-&gt; B[&quot;PID 2669 loads singularity
+    2490.47 s after boot&quot;]
+    B --&gt; C[&quot;Module hides itself
+    82 ftrace hooks + 1 tracepoint&quot;]
+    C --&gt; D[&quot;Reverse shells
+    PIDs 2693, 2695, 2698
+    to 192.168.200.164:8081&quot;]
+    C --&gt; E[&quot;Privilege escalation clue
+    OPERATOR=access&quot;]
+</code></pre>
+<h3><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg> Simple Explanation</h3>
+<p>Imagine an office building where someone secretly replaced the receptionist. Ask &quot;who is in the building?&quot; and the fake receptionist reads you the guest list, but quietly skips their own friends. That is what a kernel rootkit does: your commands ask the kernel for the truth, and the rootkit edits the answer.</p>
+<p>So how do we catch it? We stop asking the receptionist. A memory dump is like a photo of the whole building, and Volatility lets us look at every room ourselves.</p>
+<hr>
+<h2>1. Challenge Description</h2>
+<p><strong>Sherlock Scenario</strong>
+A Linux server in your organization has been exhibiting suspicious behavior. Network monitoring detected unusual outbound connections to an unknown IP address, and system administrators noticed that several standard diagnostic commands were returning incomplete information. A memory dump was captured from the compromised server before isolation. Your task is to analyze this memory dump to uncover evidence of a sophisticated rootkit infection, map its capabilities, and document all indicators of compromise.</p>
+<p><strong>Initial access info:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target</td>
+<td>Attachment File <code>Phantom.zip</code> 278 MB (ShellForSell, HTB)</td>
+</tr>
+<tr>
+<td>Initial Information</td>
+<td>Password for attachment <code>hacktheblue</code></td>
+</tr>
+<tr>
+<td>Note</td>
+<td>All analysis is offline, on the memory dump. The IP addresses are private lab addresses.</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Concepts You Need to Understand</h2>
+<ul>
+<li><strong>Loadable Kernel Module (LKM):</strong> code you can plug into a running Linux kernel, like a driver. A malicious one runs with the highest privilege on the machine.</li>
+<li><strong>ftrace hook:</strong> ftrace is a built-in kernel tracing tool. A rootkit can abuse it to step in when a kernel function is called, then change what that function does or returns.</li>
+<li><strong>Tracepoint:</strong> a fixed &quot;checkpoint&quot; inside the kernel where code can attach to watch an event, such as a process creating a child (<code>sched_process_fork</code>).</li>
+<li><strong>ISF (Intermediate Symbol File):</strong> the JSON &quot;map&quot; that tells Volatility how this exact kernel is laid out in memory. Without a matching one, the Linux plugins cannot read the dump.</li>
+<li><strong>LiME format:</strong> a common file format for Linux memory images. It starts with the bytes <code>EMiL</code>.</li>
+<li><strong>Reverse shell:</strong> the victim connects out to the attacker and hands over a shell.</li>
+<li><strong>ICMP covert channel:</strong> hidden commands carried inside ICMP, the protocol behind <code>ping</code>.</li>
+</ul>
+<h2>3. Reconstructing the Thought Process (Recon &amp; Analysis)</h2>
+<h4>Step 1 — Fingerprinting</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Map out what is actually stored in this file.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<pre><code class="language-bash">$ sha256sum Phantom.zip
+$ unzip Phantom.zip -d investigation
+$ tree investigation
+$ file investigation/*
+$ xxd -l 64 investigation/dump_srv.mem
+$ strings -a investigation/dump_srv.mem | grep -m 5 &quot;Linux version&quot;
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">30b7c5a375d520bd929bb3dde3c721572cfe2f39e821aa9ec4eb60657c904c27  Phantom.zip
+
+investigation
+├── dump_srv.mem  # A snapshot file from the server
+└── Ubuntu_6.8.0-87-generic.json # This file stored a dictionary for the binary file
+
+1 directory, 2 files
+
+investigation/dump_srv.mem:                 data
+investigation/Ubuntu_6.8.0-87-generic.json: ASCII text
+
+00000000: 454d 694c 0100 0000 0010 0000 0000 0000  EMiL............
+00000010: ffdf 0900 0000 0000 0000 0000 0000 0000  ................
+00000020: 89c6 0509 0000 00ff e08d 8648 0000 0089  ...........H....
+00000030: 8640 0000 008d 86b0 0000 0089 8632 0000  .@...........2..
+
+Linux version 6.8.0-87-generic : Ubuntu 24.04 : moon : 2025-11-19T17:01:53
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+We hash the file first, so we can prove later that the evidence never changed. After unpacking we get two files:</p>
+<ul>
+<li><code>dump_srv.mem</code> is the RAM snapshot of the server. The <code>EMiL</code> header tells us it is in LiME format.</li>
+<li><code>Ubuntu_6.8.0-87-generic.json</code> is the ISF, our map for reading it.</li>
+</ul>
+<p>The <code>strings</code> search confirms the victim kernel is <code>6.8.0-87-generic</code>, which matches the ISF name.</p>
+<h4>Step 2 — Task 1 What is the name of the hidden kernel module?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the hidden module of a classic LKM rootkit.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>First, set up Volatility 3 and drop the ISF file into its symbol folder.</p>
+</blockquote>
+<pre><code class="language-bash"># Basic dependencies
+sudo apt update
+sudo apt install -y python3-pip python3-venv python3-dev git
+
+# Clone Volatility 3
+git clone https://github.com/volatilityfoundation/volatility3.git
+cd volatility3
+
+# Virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install in editable mode
+pip install -e &quot;.[dev]&quot;
+
+# Create the Linux symbol directory
+mkdir -p ~/Documents/CyberSecurityJourney/theroom/Phantom/volatility3/volatility3/symbols/linux/
+
+# Copy the ISF into it (investigation/ sits next to the volatility3 folder)
+cp ../investigation/Ubuntu_6.8.0-87-generic.json volatility3/symbols/linux/
+
+# Go back to the working folder
+cd ..
+</code></pre>
+<blockquote>
+<p>Next, <code>linux.lsmod</code> lists the loaded kernel modules, as the system itself would see them.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.lsmod
+</code></pre>
+<blockquote>
+<p>Then <code>linux.malware.hidden_modules</code> carves through memory to find modules that are missing from that list.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.malware.hidden_modules
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<p><code>linux.lsmod</code> (trimmed):</p>
+<pre><code class="language-text">Volatility 3 Framework 2.29.0
+Offset	Module Name	Code Size	Taints	Load Arguments	File Output
+
+0xffffc0b27340	tls	0x26000			N/A
+0xffffc0b07180	qrtr	0xd000			N/A
+0xffffc0af9500	intel_rapl_msr	0x5000			N/A
+0xffffc0aee380	intel_rapl_common	0xa000			N/A
+[...]
+</code></pre>
+<p><code>linux.malware.hidden_modules</code>:</p>
+<pre><code class="language-text">Volatility 3 Framework 2.29.0
+Progress:  100.00		Stacking attempts finished
+Offset	Module Name	Code Size	Taints	Load Arguments	File Output
+
+0xffffc0b42640	singularity	0x19000	OOT_MODULE,UNSIGNED_MODULE		N/A
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+<code>singularity</code> is nowhere in the <code>lsmod</code> output, but memory carving finds it at offset <code>0xffffc0b42640</code>, with a code size of <code>0x19000</code> (102,400 bytes). A module that is in memory but not on the list is hiding on purpose.</p>
+<p>The name matches <a href="https://github.com/MatheuZSecurity/Singularity">Singularity</a>, a public Linux kernel rootkit. Hello there, sneaky one.</p>
+<p>The Answer Is: <code>singularity</code></p>
+<h4>Step 3 — Task 2 What kernel taint flags are set for the rootkit module? (comma-separated, alphabetical order)</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the taint flags.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>No new command needed. The <code>Taints</code> column from the previous plugin already shows them.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">Taints
+
+OOT_MODULE,UNSIGNED_MODULE
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+A taint flag is the kernel's way of saying &quot;something unusual got in here&quot;.</p>
+<ul>
+<li><code>OOT_MODULE</code>: built outside the official kernel source tree.</li>
+<li><code>UNSIGNED_MODULE</code>: no valid digital signature.</li>
+</ul>
+<p>The Answer Is: <code>OOT_MODULE,UNSIGNED_MODULE</code></p>
+<h4>Step 4 — Task 3 At what exact time (in seconds since boot) was the rootkit module loaded</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the exact load time of the hidden module.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>The kernel log (what <code>dmesg</code> shows) lives in RAM, and <code>linux.kmsg</code> reads it straight from the dump. Loading an unsigned, out-of-tree module leaves a warning there, stamped with seconds since boot.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.kmsg | grep -iE &quot;singularity&quot;
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">kern	warn	2490.473832	Task(2669)	singularity: loading out-of-tree module taints kernel.
+kern	notice	2490.473840	Task(2669)	singularity: module verification failed: signature and/or required key missing - tainting kernel
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+The columns are facility, level, timestamp, caller, and message. The first line marks the load, and the second follows 8 microseconds later as part of the same check.</p>
+<p>Fun detail: the public Singularity code filters these words out of normal log readers. We read the raw memory instead, so the evidence is still there.</p>
+<p>The Answer Is: <code>2490.473832</code></p>
+<h4>Step 5 — Task 4 What was the PID of the process that loaded the rootkit module?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the PID that loaded the rootkit module.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>The <code>linux.kmsg</code> output from the previous task already includes the caller.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">Task(2669)
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+<code>Task(2669)</code> is the task that wrote those log lines while the module was loading.</p>
+<p>The Answer Is: <code>2669</code></p>
+<h4>Step 6 — Task 5 Which kernel tracepoint is hooked by the rootkit</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the affected kernel tracepoint.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>linux.tracing.tracepoints</code> lists the probes attached to kernel tracepoints and which module owns them.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.tracing.tracepoints
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">Volatility 3 Framework 2.29.0
+Progress:  100.00		Stacking attempts finished
+tracepoint	tracepoint address	Probe	Probe address	Probe priority	Module	Module address
+
+sched_process_fork	0xffff961fbae0	-	0xffffc0b3a990	10	singularity	0xffffc0b42640
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+The probe belongs to <code>singularity</code>. This tracepoint fires whenever a process forks. In the public code, it is used to track child processes, so children of a hidden process stay hidden too.</p>
+<p>The Answer Is: <code>sched_process_fork</code></p>
+<h4>Step 7 — Task 6 What is the IP address of the command and control server?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the attacker's remote IP.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>linux.sockstat</code> lists the network sockets of each process. We keep only the <code>ESTABLISHED</code> ones.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.sockstat | grep ESTABLISHED
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">4026531840	bash	2693	2693	0	0x8e7a08d2ef00	AF_INET	STREAM	TCP	192.168.200.177	48440	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2693	2693	1	0x8e7a08d2ef00	AF_INET	STREAM	TCP	192.168.200.177	48440	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2693	2693	2	0x8e7a08d2ef00	AF_INET	STREAM	TCP	192.168.200.177	48440	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2695	2695	0	0x8e7a08d2dc80	AF_INET	STREAM	TCP	192.168.200.177	48444	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2695	2695	1	0x8e7a08d2dc80	AF_INET	STREAM	TCP	192.168.200.177	48444	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2695	2695	2	0x8e7a08d2dc80	AF_INET	STREAM	TCP	192.168.200.177	48444	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2698	2698	0	0x8e7a08d2ae40	AF_INET	STREAM	TCP	192.168.200.177	48454	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2698	2698	1	0x8e7a08d2ae40	AF_INET	STREAM	TCP	192.168.200.177	48454	192.168.200.164	8081	ESTABLISHED	-
+4026531840	bash	2698	2698	2	0x8e7a08d2ae40	AF_INET	STREAM	TCP	192.168.200.177	48454	192.168.200.164	8081	ESTABLISHED	-
+4026531840	sshd	2702	2702	4	0x8e7a04aa1280	AF_INET	STREAM	TCP	192.168.200.177	22	192.168.200.1	63600	ESTABLISHED	-
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+Three <code>bash</code> processes (<code>2693</code>, <code>2695</code>, <code>2698</code>) talk to <code>192.168.200.164:8081</code>. In each one, file descriptors <code>0</code>, <code>1</code>, and <code>2</code> (input, output, errors) point to the same socket. A normal shell reads from your keyboard, not from a remote server, so this is a reverse shell.</p>
+<p>The <code>sshd</code> line on port <code>22</code> is a separate incoming SSH session from <code>192.168.200.1</code>.</p>
+<p>The Answer Is: <code>192.168.200.164</code></p>
+<h4>Step 8 — Task 7 What port is the C2 server listening on?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the port used by the C2.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>Same <code>sockstat</code> output: look at the remote port of those <code>bash</code> connections.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">bash  2693  2693  0  0x8e7a08d2ef00  AF_INET  STREAM  TCP  192.168.200.177  48440  192.168.200.164  8081  ESTABLISHED
+bash  2693  2693  1  0x8e7a08d2ef00  AF_INET  STREAM  TCP  192.168.200.177  48440  192.168.200.164  8081  ESTABLISHED
+bash  2693  2693  2  0x8e7a08d2ef00  AF_INET  STREAM  TCP  192.168.200.177  48440  192.168.200.164  8081  ESTABLISHED
+
+bash  2695  2695  0  0x8e7a08d2dc80  AF_INET  STREAM  TCP  192.168.200.177  48444  192.168.200.164  8081  ESTABLISHED
+bash  2695  2695  1  0x8e7a08d2dc80  AF_INET  STREAM  TCP  192.168.200.177  48444  192.168.200.164  8081  ESTABLISHED
+bash  2695  2695  2  0x8e7a08d2dc80  AF_INET  STREAM  TCP  192.168.200.177  48444  192.168.200.164  8081  ESTABLISHED
+
+bash  2698  2698  0  0x8e7a08d2ae40  AF_INET  STREAM  TCP  192.168.200.177  48454  192.168.200.164  8081  ESTABLISHED
+bash  2698  2698  1  0x8e7a08d2ae40  AF_INET  STREAM  TCP  192.168.200.177  48454  192.168.200.164  8081  ESTABLISHED
+bash  2698  2698  2  0x8e7a08d2ae40  AF_INET  STREAM  TCP  192.168.200.177  48454  192.168.200.164  8081  ESTABLISHED
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+All three shells use remote port <code>8081</code>. It is also the default port in the public Singularity code, which is configured to hide it from network tools.</p>
+<p>The Answer Is: <code>8081</code></p>
+<h4>Step 9 — Task 8 What are the PIDs of the compromised bash processes connected to the C2 server? (comma-separated, ascending order)</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the PIDs.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>Already answered by the Task 6 output.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<ul>
+<li>We just arrange the three PIDs in ascending order.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+Three connections, three compromised shells.</p>
+<p>The Answer Is: <code>2693,2695,2698</code></p>
+<h4>Step 10 — Task 9 How many hooks has the rootkit installed?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Count the hooks installed by <code>singularity</code>.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>linux.tracing.ftrace</code> shows each ftrace callback, the function it hooks, and the module behind it. The list is long, so the second command counts it for us.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.tracing.ftrace | grep -i singularity
+$ vol -f investigation/dump_srv.mem linux.tracing.ftrace | grep -i singularity | wc -l
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<p>Trimmed to a few representative lines, followed by the count:</p>
+<pre><code class="language-text">0xffffc0b422c0	-	0xffffc0b3aac0	icmp_rcv	singularity	0xffffc0b35000
+0xffffc0b3e4c0	-	0xffffc0b3aac0	tcp6_seq_show	singularity	0xffffc0b35000
+0xffffc0b3e3e0	-	0xffffc0b3aac0	tcp4_seq_show	singularity	0xffffc0b35000
+0xffffc0b3df80	-	0xffffc0b3aac0	__x64_sys_getdents64	singularity	0xffffc0b35000
+0xffffc0b3d740	-	0xffffc0b3aac0	__do_sys_getuid,__ia32_sys_getuid,__x64_sys_getuid	singularity	0xffffc0b35000
+0xffffc0b3d660	-	0xffffc0b3aac0	__x64_sys_kill	singularity	0xffffc0b35000
+[...]
+82
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+There are 82 ftrace entries owned by <code>singularity</code>. They cover file listing, reading and writing, process queries, networking, module loading, and BPF. The tracepoint from Task 5 is counted separately.</p>
+<p>The Answer Is: <code>82</code></p>
+<h4>Step 11 — Task 10 Which function is hooked to hide IPv4 network connections?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the hooked function that can hide IPv4 connections.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>tcp4_seq_show</code> builds the lines you see in <code>/proc/net/tcp</code>, so it is the first place to look in our hook list.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">0xffffc0b3e3e0	-	0xffffc0b3aac0	tcp4_seq_show	singularity	0xffffc0b35000
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+By hooking it, the rootkit can skip its own connection while the list is being built.</p>
+<p>The Answer Is: <code>tcp4_seq_show</code></p>
+<h4>Step 12 — Task 11 How many variants of getdents syscalls are hooked?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Count the <code>getdents</code> syscalls hooked by <code>singularity</code>.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>getdents</code> (Get Directory Entries) is the system call that answers &quot;what is in this folder?&quot;. Tools like <code>ls</code> rely on it. We filter the Task 9 list for it.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">0xffffc0b3e300	-	0xffffc0b3aac0	__ia32_compat_sys_getdents	singularity	0xffffc0b35000
+0xffffc0b3e220	-	0xffffc0b3aac0	__ia32_sys_getdents	singularity	0xffffc0b35000
+0xffffc0b3e140	-	0xffffc0b3aac0	__ia32_sys_getdents64	singularity	0xffffc0b35000
+0xffffc0b3e060	-	0xffffc0b3aac0	__x64_sys_getdents	singularity	0xffffc0b35000
+0xffffc0b3df80	-	0xffffc0b3aac0	__x64_sys_getdents64	singularity	0xffffc0b35000
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+Five variants, covering both 64-bit and 32-bit calls. Whichever door a program uses, the rootkit is waiting behind it.</p>
+<p>The Answer Is: <code>5</code></p>
+<h4>Step 13 — Task 12 Which function is hooked to enable an ICMP-based covert channel?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the function that enables an ICMP-based covert channel.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>icmp_rcv</code> is the kernel function that handles incoming ICMP packets. We look for it in the Task 9 list.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<pre><code class="language-text">0xffffc0b422c0	-	0xffffc0b3aac0	icmp_rcv	singularity	0xffffc0b35000
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+With this hook, a specially crafted ping can act as a secret doorbell. The public Singularity code uses it to trigger a reverse shell. We did not capture the packet itself, so this explains the capability, not proof of how these three shells started.</p>
+<p>The Answer Is: <code>icmp_rcv</code></p>
+<h4>Step 14 — Task 13 What is the memory address of the centralized callback function? (Format:0x************)</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the centralized callback function.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p>We need the single callback shared by the rootkit's hooks in the ftrace table.</p>
+</blockquote>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<ul>
+<li>In the Task 9 output, the callback address column repeats the same value on every <code>singularity</code> line.</li>
+</ul>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+All 82 entries go through one central function first. One front door, many rooms.</p>
+<p>The Answer Is: <code>0xffffc0b3aac0</code></p>
+<h4>Step 15 — Task 14 What is the value of the suspicious environment variable which leads to the escalation of privileges?</h4>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Goal:</strong> Find the suspicious environment variable.</p>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg> Action:</strong></p>
+<blockquote>
+<p><code>linux.envars</code> lists processes with their environment variables. We narrow the output to the shells.</p>
+</blockquote>
+<pre><code class="language-bash">$ vol -f investigation/dump_srv.mem linux.envars | grep -E &quot;^\s*(2669|PID)|bash|sh\b&quot;
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg> Result:</strong></p>
+<p>Trimmed to the relevant lines:</p>
+<pre><code class="language-text">PID	PPID	COMM	KEY	VALUE
+2774	2773	bash	USER	workstation
+2774	2773	bash	SSH_CLIENT	192.168.200.1 63600 22
+[...]
+2792	2774	bash	OPERATOR	access
+2792	2774	bash	SHELL	/bin/bash
+2792	2774	bash	PWD	/home/workstation
+[...]
+</code></pre>
+<p><strong><svg class="writeup-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v5M15 2v5M9 17v5M15 17v5M2 9h5M2 15h5M17 9h5M17 15h5"/></svg> Interpretation:</strong>
+<code>OPERATOR=access</code> sits in PID <code>2792</code>, a <code>bash</code> started from the <code>workstation</code> user's SSH shell (PID <code>2774</code>). It is not a normal Linux variable.</p>
+<p>The public Singularity code hooks <code>getuid</code> and gives root when it sees a &quot;magic&quot; environment variable. Its public value is different, so this build appears to use a custom one. The <code>getuid</code> hook is in our Task 9 list.</p>
+<p>The Answer Is: <code>access</code></p>
+<h3>Investigation Process (full chain summary)</h3>
+<pre><code class="language-text">Phantom.zip
+  -&gt; hash and unpack: LiME memory image + ISF
+  -&gt; lsmod vs hidden_modules: singularity (OOT, unsigned)
+  -&gt; kmsg: loaded at 2490.473832 s by PID 2669
+  -&gt; tracepoints: sched_process_fork
+  -&gt; sockstat: bash 2693, 2695, 2698 -&gt; 192.168.200.164:8081
+  -&gt; ftrace: 82 hooks, one callback at 0xffffc0b3aac0
+  -&gt; envars: OPERATOR=access in PID 2792
+</code></pre>
+<h2>5. Failed Attempts &amp; Lessons Learned</h2>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Why it failed</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Looking for the rootkit with <code>linux.lsmod</code> only</td>
+<td>The module is hidden from the module list</td>
+<td>Compare the normal list with memory carving (<code>hidden_modules</code>)</td>
+</tr>
+<tr>
+<td>Looking for a dedicated plugin to get the load time</td>
+<td>We used none; the time was in the kernel log</td>
+<td>Check <code>linux.kmsg</code> for timestamps</td>
+</tr>
+<tr>
+<td>Reading the full <code>ftrace</code> output by eye</td>
+<td>Far too long and easy to miscount</td>
+<td>Filter with <code>grep</code>, then count with <code>wc -l</code></td>
+</tr>
+</tbody>
+</table>
+<h2>6. Root Cause</h2>
+<p>The server accepted an unsigned, out-of-tree kernel module. Once that code was running inside the kernel, it could control what the system reported about files, processes, logs, and network connections.</p>
+<p>Loading a module already requires root-level privilege, so the attacker had it before this point. This memory dump does not show how they first got in.</p>
+<h2>7. How to Prevent It (Defense Perspective)</h2>
+<h3>Remediation Recommendations</h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Fix</th>
+<th>Type</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[Critical]</td>
+<td>Keep the server isolated and rebuild it from a trusted image; do not trust tools running on the infected host</td>
+<td>Containment and recovery</td>
+<td>High</td>
+</tr>
+<tr>
+<td>[Critical]</td>
+<td>Block <code>192.168.200.164:8081</code> and rotate passwords and keys used on the server</td>
+<td>Containment</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>[High]</td>
+<td>Enforce module signing (<code>module.sig_enforce=1</code>, or Secure Boot with kernel lockdown)</td>
+<td>Hardening</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>[High]</td>
+<td>Set <code>kernel.modules_disabled=1</code> after boot on servers that need no further modules</td>
+<td>Hardening</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>[Medium]</td>
+<td>Limit root access and send logs to a separate server as they are written</td>
+<td>Prevention and detection</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Key Takeaways</h2>
+<ul>
+<li>Never trust an infected system to describe itself. Analyze memory from outside.</li>
+<li>A module missing from <code>lsmod</code> but present in memory is a big red flag.</li>
+<li>The kernel log in RAM can give you both the load time and the loader's PID.</li>
+<li>Check both ftrace and tracepoints, because a rootkit can use more than one hooking method.</li>
+<li>File descriptors <code>0</code>, <code>1</code>, and <code>2</code> on one network socket is a classic reverse shell sign.</li>
+</ul>
+<h2>9. Short Timeline</h2>
+<p>Only the module load has a timestamp in this analysis. The other stages are listed in investigation order, not attack order.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Activity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Fingerprinting</td>
+<td>Verified the hash, identified the LiME image and kernel version</td>
+</tr>
+<tr>
+<td>2. Module hunting</td>
+<td>Found the hidden <code>singularity</code> module and its taint flags</td>
+</tr>
+<tr>
+<td>3. Load event (2490.473832 s after boot, about 41.5 minutes)</td>
+<td>PID <code>2669</code> loaded the module</td>
+</tr>
+<tr>
+<td>4. Hook mapping</td>
+<td>Found the tracepoint hook, 82 ftrace hooks, and the central callback</td>
+</tr>
+<tr>
+<td>5. Network analysis</td>
+<td>Found three reverse shells to <code>192.168.200.164:8081</code></td>
+</tr>
+<tr>
+<td>6. Privilege clue</td>
+<td>Found <code>OPERATOR=access</code></td>
+</tr>
+</tbody>
+</table>
+<h2>References</h2>
+<p>All accessed 2026-12-30.</p>
+<ol>
+<li>MatheuZSecurity, <em>Singularity</em> (rootkit source and README): https://github.com/MatheuZSecurity/Singularity</li>
+<li>LWN.net, <em>A free and open-source rootkit for Linux</em>: https://lwn.net/SubscriberLink/1053099/19c2e8180aeb0438/</li>
+<li>Volatility 3, <em>ftrace plugin</em>: https://volatility3.readthedocs.io/en/latest/volatility3.plugins.linux.tracing.ftrace.html</li>
+<li>Volatility 3, <em>tracepoints plugin</em>: https://volatility3.readthedocs.io/en/latest/volatility3.plugins.linux.tracing.tracepoints.html</li>
+<li>Volatility 3, <em>hidden_modules source</em>: https://volatility3.readthedocs.io/en/latest/_modules/volatility3/plugins/linux/malware/hidden_modules.html</li>
+<li>The Linux Kernel, <em>Kernel module signing facility</em>: https://docs.kernel.org/admin-guide/module-signing.html</li>
+<li>Microsoft, <em>AVML</em> (notes on the LiME output format): https://github.com/microsoft/avml</li>
+<li>MITRE ATT&amp;CK, <em>T1547.006 Kernel Modules and Extensions</em>: https://attack.mitre.org/techniques/T1547/006/</li>
+<li>MITRE ATT&amp;CK, <em>T1095 Non-Application Layer Protocol</em>: https://attack.mitre.org/techniques/T1095/</li>
+</ol>
+
+        </article>
+    </main>
+
+    <!-- SIDEBAR KANAN UNTUK STRIP TOC -->
+    <aside class="toc-sidebar" aria-label="Table of Contents">
+        <div class="toc-wrapper">
+            <nav id="toc-nav" class="toc-nav">
+                <!-- JavaScript akan otomatis men-generate strip berdasarkan tag H2 -->
+            </nav>
+        </div>
+    </aside>
+</div>
+
+<section class="share-section" aria-labelledby="share-title">
+    <h2 id="share-title"><i class="fas fa-share-alt" aria-hidden="true"></i> Share This Write-up</h2>
+    <p>Found an interesting vulnerability or want to discuss it? Share this article with other security professionals:</p>
+    <div class="share-buttons">
+        <a href="https://twitter.com/intent/tweet?text=HTB%20Sherlocks%3A%20Phantom%20%E2%80%94%20Full%20Walkthrough&url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fphantom_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn twitter"><i class="fab fa-x-twitter" aria-hidden="true"></i> X (Twitter)<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fphantom_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn linkedin"><i class="fab fa-linkedin-in" aria-hidden="true"></i> LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
+        <a href="https://api.whatsapp.com/send?text=HTB%20Sherlocks%3A%20Phantom%20%E2%80%94%20Full%20Walkthrough%20-%20https%3A%2F%2Freyluchaabiell.github.io%2Fwriteups%2Fphantom_writeup%2F" target="_blank" rel="noopener noreferrer" class="btn share-btn whatsapp"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp<span class="sr-only"> (opens in new tab)</span></a>
+        <button type="button" class="btn share-btn copy" data-copy>
+            <i class="fas fa-link" aria-hidden="true"></i> <span class="copy-label" data-done="Copied!" aria-live="polite">Copy Link</span>
+        </button>
+    </div>
+</section>
+
+
+<aside class="related-section" aria-labelledby="related-title">
+    <h2 id="related-title"><i class="fas fa-link" aria-hidden="true"></i> Related Content</h2>
+    <div class="card-grid">
+        
+        <article class="card">
+            <span class="category-badge">FORENSICS</span>
+            <h3><a class="card-link" href="/writeups/shellforsell_writeup/">HTB Sherlocks: ShellForSell — Full Walkthrough</a></h3>
+        </article>
+        
+    </div>
+</aside>
+
+
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p class="disclaimer"><strong class="warn">Disclaimer:</strong> All information, techniques, and Proof of Concept (PoC) on this website are intended solely for educational and security research purposes. The author is not responsible for any misuse of this information.</p>
+            <p class="copyright">&copy; 2026 Reylucha Biel / Cybersecurity Journey. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>

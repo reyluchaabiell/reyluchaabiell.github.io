@@ -538,20 +538,20 @@ Loading a module already requires root-level privilege, so the attacker had it b
 
 | Priority | Fix | Type | Effort |
 |---|---|---|---|
-| [Critical] | Keep the server isolated and rebuild it from a trusted image; do not trust tools running on the infected host | Containment and recovery | High |
-| [Critical] | Block `192.168.200.164:8081` and rotate passwords and keys used on the server | Containment | Medium |
-| [High] | Enforce module signing (`module.sig_enforce=1`, or Secure Boot with kernel lockdown) | Hardening | Medium |
-| [High] | Set `kernel.modules_disabled=1` after boot on servers that need no further modules | Hardening | Low |
-| [Medium] | Limit root access and send logs to a separate server as they are written | Prevention and detection | Medium |
+| [Critical]Immediate | Keep the server isolated and rebuild it from a trusted image; do not trust tools running on the infected host | Containment and recovery | High |
+| [Critical]Immediate | Block `192.168.200.164:8081` and rotate passwords and keys used on the server | Containment | Medium |
+| [High]Short-Term | Enforce module signing (`module.sig_enforce=1`, or Secure Boot with kernel lockdown) | Hardening | Medium |
+| [High]Short-Term | Set `kernel.modules_disabled=1` after boot on servers that need no further modules | Hardening | Low |
+| [Medium]Long-Term | Limit root access and send logs to a separate server as they are written | Prevention and detection | Medium |
 
 
 ## 8. Key Takeaways
 
-- Never trust an infected system to describe itself. Analyze memory from outside.
-- A module missing from `lsmod` but present in memory is a big red flag.
-- The kernel log in RAM can give you both the load time and the loader's PID.
-- Check both ftrace and tracepoints, because a rootkit can use more than one hooking method.
-- File descriptors `0`, `1`, and `2` on one network socket is a classic reverse shell sign.
+- ✅ Never trust an infected system to describe itself. Analyze memory from outside.
+- ✅ A module missing from `lsmod` but present in memory is a big red flag.
+- ✅ The kernel log in RAM can give you both the load time and the loader's PID.
+- ✅ Check both ftrace and tracepoints, because a rootkit can use more than one hooking method.
+- ✅ File descriptors `0`, `1`, and `2` on one network socket is a classic reverse shell sign.
 
 ## 9. Short Timeline
 

@@ -545,31 +545,31 @@ All 82 entries go through one central function first. One front door, many rooms
 </thead>
 <tbody>
 <tr>
-<td>[Critical]</td>
+<td>[Critical]Immediate</td>
 <td>Keep the server isolated and rebuild it from a trusted image; do not trust tools running on the infected host</td>
 <td>Containment and recovery</td>
 <td>High</td>
 </tr>
 <tr>
-<td>[Critical]</td>
+<td>[Critical]Immediate</td>
 <td>Block <code>192.168.200.164:8081</code> and rotate passwords and keys used on the server</td>
 <td>Containment</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>[High]</td>
+<td>[High]Short-Term</td>
 <td>Enforce module signing (<code>module.sig_enforce=1</code>, or Secure Boot with kernel lockdown)</td>
 <td>Hardening</td>
 <td>Medium</td>
 </tr>
 <tr>
-<td>[High]</td>
+<td>[High]Short-Term</td>
 <td>Set <code>kernel.modules_disabled=1</code> after boot on servers that need no further modules</td>
 <td>Hardening</td>
 <td>Low</td>
 </tr>
 <tr>
-<td>[Medium]</td>
+<td>[Medium]Long-Term</td>
 <td>Limit root access and send logs to a separate server as they are written</td>
 <td>Prevention and detection</td>
 <td>Medium</td>
@@ -578,11 +578,11 @@ All 82 entries go through one central function first. One front door, many rooms
 </table>
 <h2>8. Key Takeaways</h2>
 <ul>
-<li>Never trust an infected system to describe itself. Analyze memory from outside.</li>
-<li>A module missing from <code>lsmod</code> but present in memory is a big red flag.</li>
-<li>The kernel log in RAM can give you both the load time and the loader's PID.</li>
-<li>Check both ftrace and tracepoints, because a rootkit can use more than one hooking method.</li>
-<li>File descriptors <code>0</code>, <code>1</code>, and <code>2</code> on one network socket is a classic reverse shell sign.</li>
+<li>✅ Never trust an infected system to describe itself. Analyze memory from outside.</li>
+<li>✅ A module missing from <code>lsmod</code> but present in memory is a big red flag.</li>
+<li>✅ The kernel log in RAM can give you both the load time and the loader's PID.</li>
+<li>✅ Check both ftrace and tracepoints, because a rootkit can use more than one hooking method.</li>
+<li>✅ File descriptors <code>0</code>, <code>1</code>, and <code>2</code> on one network socket is a classic reverse shell sign.</li>
 </ul>
 <h2>9. Short Timeline</h2>
 <p>Only the module load has a timestamp in this analysis. The other stages are listed in investigation order, not attack order.</p>

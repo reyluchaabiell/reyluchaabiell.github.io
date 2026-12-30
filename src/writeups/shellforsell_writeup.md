@@ -536,9 +536,13 @@ The Answer Is: `root, kali`
 
 ## References
 
-1. https://www.rapid7.com/blog/post/etr-cve-2026-63030-wp2shell-a-critical-remote-code-execution-vulnerability-in-wordpress-core/ (accessed 2026-12-28)
-2. https://www.elastic.co/security-labs/blog/wp2shell-wordpress-rce-detection-elastic-defend (accessed 2026-12-28)
-3. https://www.bitdefender.com/en-gb/blog/businessinsights/technical-advisory-wp2shell-unauthenticated-remote-code-execution-full-site-takeover-wordpress-core (accessed 2026-12-28)
-4. https://www.wordfence.com/blog/2026/07/wp2shell-aftermath-the-first-critical-unauthenticated-wordpress-core-rce-in-nearly-a-decade/ (accessed 2026-12-28)
-5. https://github.com/tclahr/uac (accessed 2026-12-28)
-6. https://x.com/hackthebox_eu/status/2113956203302719591 (accessed 2026-12-28)
+## References
+
+All accessed 2026-12-28
+
+1. Rapid7. (2026, July 17). *CVE-2026-63030: wp2shell a Critical Remote Code Execution Vulnerability in WordPress Core*. https://www.rapid7.com/blog/post/etr-cve-2026-63030-wp2shell-a-critical-remote-code-execution-vulnerability-in-wordpress-core/ 
+2. Elastic Security Labs. (2026, July 23). *wp2shell hits WordPress: detecting pre-auth RCE from plugin drop to command execution*. https://www.elastic.co/security-labs/blog/wp2shell-wordpress-rce-detection-elastic-defend 
+3. Zugec, M. (2026, July 27). *Technical Advisory: wp2shell — Unauthenticated Remote Code Execution and Full Site Takeover in WordPress Core*. Bitdefender. https://www.bitdefender.com/en-gb/blog/businessinsights/technical-advisory-wp2shell-unauthenticated-remote-code-execution-full-site-takeover-wordpress-core 
+4. Wordfence. (2026, July). *wp2shell Aftermath: The First Critical Unauthenticated WordPress Core RCE in Nearly a Decade*. https://www.wordfence.com/blog/2026/07/wp2shell-aftermath-the-first-critical-unauthenticated-wordpress-core-rce-in-nearly-a-decade/ 
+5. Lahr, T. C. *UAC (Unix-like Artifacts Collector)* [Computer software]. GitHub. https://github.com/tclahr/uac 
+6. Hack The Box [@hackthebox_eu]. (2026). *Post on X*. https://x.com/hackthebox_eu/status/2113956203302719591

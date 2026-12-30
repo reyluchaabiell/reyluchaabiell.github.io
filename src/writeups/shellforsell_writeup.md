@@ -17,7 +17,7 @@ description: "An in-depth analysis demonstration to identify vulnerabilities in 
 | **Core Techniques** | Log analysis, UAC triage, wp2shell (CVE-2026-63030 + CVE-2026-60137), web shell, password reuse, SSH key persistence |
 
 
-### Investigation Chain Overview
+### Victim Compromise Chain Overview
 
 ```mermaid
 graph LR
